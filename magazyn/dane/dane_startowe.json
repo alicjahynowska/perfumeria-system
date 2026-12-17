@@ -1,0 +1,48 @@
+{
+  "_opis": "Dane startowe. PRZYKŁADOWE nazwy perfumerii i składników: do podmiany na prawdziwe listy z firmy.",
+  "lokalizacje": [
+    {"nazwa": "Magazyn główny, Warszawa", "typ": "magazyn"},
+    {"nazwa": "Perfumeria Warszawa", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Kraków", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Gdańsk", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Wrocław", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Poznań", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Łódź", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Katowice", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Lublin", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Szczecin", "typ": "perfumeria"},
+    {"nazwa": "Perfumeria Białystok", "typ": "perfumeria"}
+  ],
+  "skladniki": [
+    {"nazwa": "Alkohol", "jest_alkoholem": true, "baniak_ml": 5000},
+    {"nazwa": "Bergamotka", "czesci_alkoholu": 4},
+    {"nazwa": "Wanilia", "czesci_alkoholu": 9},
+    {"nazwa": "Róża", "czesci_alkoholu": 10},
+    {"nazwa": "Drzewo sandałowe", "czesci_alkoholu": 4},
+    {"nazwa": "Piżmo", "czesci_alkoholu": 9, "wysylany_rozrobiony": true}
+  ],
+  "akcesoria": [
+    {"nazwa": "Butelka 30 ml", "rodzaj": "butelka", "pojemnosc_ml": 30},
+    {"nazwa": "Butelka 50 ml", "rodzaj": "butelka", "pojemnosc_ml": 50},
+    {"nazwa": "Butelka 100 ml", "rodzaj": "butelka", "pojemnosc_ml": 100},
+    {"nazwa": "Atomizer", "rodzaj": "atomizer"},
+    {"nazwa": "Korek 30 ml", "rodzaj": "korek", "pojemnosc_ml": 30},
+    {"nazwa": "Korek 50 ml", "rodzaj": "korek", "pojemnosc_ml": 50},
+    {"nazwa": "Korek 100 ml", "rodzaj": "korek", "pojemnosc_ml": 100},
+    {"nazwa": "Pierścień", "rodzaj": "pierscien"},
+    {"nazwa": "Etykieta mała", "rodzaj": "etykieta"},
+    {"nazwa": "Etykieta duża", "rodzaj": "etykieta"},
+    {"nazwa": "Pudełko 30 ml", "rodzaj": "pudelko", "pojemnosc_ml": 30},
+    {"nazwa": "Pudełko 50 ml", "rodzaj": "pudelko", "pojemnosc_ml": 50},
+    {"nazwa": "Pudełko 100 ml", "rodzaj": "pudelko", "pojemnosc_ml": 100},
+    {"nazwa": "Piersiówka 1 l", "rodzaj": "piersiowka", "pojemnosc_ml": 1000},
+    {"nazwa": "Piersiówka 500 ml", "rodzaj": "piersiowka", "pojemnosc_ml": 500},
+    {"nazwa": "Piersiówka 200 ml", "rodzaj": "piersiowka", "pojemnosc_ml": 200},
+    {"nazwa": "Piersiówka 100 ml", "rodzaj": "piersiowka", "pojemnosc_ml": 100}
+  ],
+  "pojemnosci": [
+    {"ml": 30, "typ": "butelka", "zestaw": ["Butelka 30 ml", "Atomizer", "Korek 30 ml", "Pierścień", "Etykieta mała", "Pudełko 30 ml"]},
+    {"ml": 50, "typ": "butelka", "zestaw": ["Butelka 50 ml", "Atomizer", "Korek 50 ml", "Pierścień", "Etykieta duża", "Pudełko 50 ml"]},
+    {"ml": 100, "typ": "butelka", "zestaw": ["Butelka 100 ml", "Atomizer", "Korek 100 ml", "Pierścień", "Etykieta duża", "Pudełko 100 ml"]}
+  ]
+}

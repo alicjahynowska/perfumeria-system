@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Stany{% endblock %}
+{% block content %}
+<h1>Stany{% if wybrana %}: {{ wybrana }}{% endif %}</h1>
+
+{% if lokalizacje|length > 1 %}
+<form method="get" class="karta">
+    <label for="lokalizacja">Lokalizacja</label>
+    <select name="lokalizacja" id="lokalizacja" onchange="this.form.submit()">
+        {% for l in lokalizacje %}
+            <option value="{{ l.pk }}" {% if l == wybrana %}selected{% endif %}>{{ l }}</option>
+        {% endfor %}
+    </select>
+    <noscript><button type="submit">Pokaż</button></noscript>
+</form>
+{% endif %}
+
+{% if not wybrana %}
+    <p>Nie masz przypisanej żadnej perfumerii. Poproś administratora o przypisanie.</p>
+{% else %}
+    {% if liczba_ponizej %}
+        <p class="ostrzezenie">Poniżej minimum: {{ liczba_ponizej }} {% if liczba_ponizej == 1 %}produkt{% elif liczba_ponizej < 5 %}produkty{% else %}produktów{% endif %}. Są wyróżnione na liście.</p>
+    {% endif %}
+
+    <h2>Składniki</h2>
+    {% include "magazyn/_tabela_stanow.html" with pozycje=skladniki %}
+    <h2>Akcesoria</h2>
+    {% include "magazyn/_tabela_stanow.html" with pozycje=akcesoria %}
+{% endif %}
+{% endblock %}

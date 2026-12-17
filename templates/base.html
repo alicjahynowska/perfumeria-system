@@ -18,6 +18,14 @@
         button { margin-top: 1.25rem; padding: 0.6rem 1.2rem; font-size: 1rem; background: #3d2b3d; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
         header button { margin: 0; background: transparent; border: 1px solid #fff; padding: 0.3rem 0.8rem; font-size: 0.9rem; }
         .blad { color: #a40000; }
+        select { padding: 0.5rem; font-size: 1rem; }
+        .tabela { width: 100%; border-collapse: collapse; background: #fff; margin-bottom: 1.5rem; }
+        .tabela th, .tabela td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #eee; }
+        .tabela th { background: #f3eee8; }
+        .ponizej-minimum { background: #fff4d6; }
+        .ponizej-zera { background: #fde2e2; }
+        .znacznik { font-size: 0.8rem; color: #8a5a00; font-weight: 600; }
+        .ostrzezenie { background: #fff4d6; border: 1px solid #e9c46a; padding: 0.75rem 1rem; border-radius: 6px; }
     </style>
 </head>
 <body>
@@ -25,6 +33,7 @@
         <strong><a href="{% url 'strona_startowa' %}" style="text-decoration:none">System receptur i stanów</a></strong>
         {% if user.is_authenticated %}
             <nav>
+                <a href="{% url 'stany' %}">Stany</a>
                 {% if user.jest_magazynierem or user.jest_administratorem %}<a href="{% url 'magazyn' %}">Magazyn</a>{% endif %}
                 {% if user.jest_administratorem %}<a href="{% url 'admin:index' %}">Administracja</a>{% endif %}
             </nav>

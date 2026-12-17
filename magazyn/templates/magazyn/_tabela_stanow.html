@@ -1,0 +1,16 @@
+{% if pozycje %}
+<table class="tabela">
+    <thead><tr><th>Produkt</th><th>Stan</th><th>Minimum</th></tr></thead>
+    <tbody>
+    {% for s in pozycje %}
+        <tr class="{% if s.ponizej_zera %}ponizej-zera{% elif s.ponizej_minimum %}ponizej-minimum{% endif %}">
+            <td>{{ s.produkt }}</td>
+            <td>{{ s.ilosc_tekst }}{% if s.ponizej_minimum %} <span class="znacznik">poniżej minimum</span>{% endif %}</td>
+            <td>{{ s.minimum_tekst }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Brak pozycji.</p>
+{% endif %}

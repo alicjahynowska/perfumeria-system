@@ -32,6 +32,16 @@ docker compose run --rm web python manage.py createsuperuser
 Polecenie zapyta o login i hasło. Takie konto ma rolę **Administrator** i dostęp do panelu `/admin/`,
 gdzie zakłada się konta pozostałych pracowników, nadaje role i przypisuje perfumiarzy do perfumerii.
 
+### Dane startowe
+
+```
+docker compose run --rm web python manage.py wczytaj_dane_startowe
+```
+
+Wczytuje lokalizacje, składniki, akcesoria i zestawy akcesoriów dla pojemności 30, 50 i 100 ml
+z pliku `magazyn/dane/dane_startowe.json` i tworzy pozycje stanów (na start 0).
+Polecenie można uruchamiać wielokrotnie, niczego nie dubluje.
+
 ## Testy
 
 ```
@@ -60,6 +70,7 @@ Hasła i klucze nie są zapisywane w kodzie.
 |---|---|
 | `config/` | ustawienia i adresy URL projektu |
 | `konta/` | użytkownicy, role, lokalizacje i przypisania do perfumerii, logowanie |
+| `magazyn/` | składniki, akcesoria, pojemności, zestawy akcesoriów, stany i dane startowe |
 | `core/` | strona startowa, strona magazynu, adres `/health/` |
 | `templates/` | wspólny szablon stron |
 | `docs/` | dokumentacja projektu |
