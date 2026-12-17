@@ -5,6 +5,7 @@ Wszystkie wartości, które różnią się między komputerem a serwerem
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -32,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "konta",
     "core",
 ]
 
@@ -42,6 +44,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Każda strona wymaga zalogowania, chyba że widok ma @login_not_required.
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -89,10 +93,21 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Podczas testów pliki statyczne nie są zbierane (collectstatic), więc używamy zwykłego magazynu.
+TESTY = len(sys.argv) > 1 and sys.argv[1] == "test"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if TESTY
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
 }
+
+AUTH_USER_MODEL = "konta.Uzytkownik"
+LOGIN_URL = "logowanie"
+LOGIN_REDIRECT_URL = "strona_startowa"
+LOGOUT_REDIRECT_URL = "logowanie"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -23,6 +23,15 @@ docker compose up --build
 Aplikacja będzie dostępna pod adresem http://localhost:8000. Docker uruchamia też lokalną bazę PostgreSQL.
 Zatrzymanie: `Ctrl + C`, a potem `docker compose down`.
 
+### Pierwsze konto administratora
+
+```
+docker compose run --rm web python manage.py createsuperuser
+```
+
+Polecenie zapyta o login i hasło. Takie konto ma rolę **Administrator** i dostęp do panelu `/admin/`,
+gdzie zakłada się konta pozostałych pracowników, nadaje role i przypisuje perfumiarzy do perfumerii.
+
 ## Testy
 
 ```
@@ -50,6 +59,7 @@ Hasła i klucze nie są zapisywane w kodzie.
 | Folder | Zawartość |
 |---|---|
 | `config/` | ustawienia i adresy URL projektu |
-| `core/` | aplikacja główna: strona startowa, adres `/health/` |
+| `konta/` | użytkownicy, role, lokalizacje i przypisania do perfumerii, logowanie |
+| `core/` | strona startowa, strona magazynu, adres `/health/` |
 | `templates/` | wspólny szablon stron |
 | `docs/` | dokumentacja projektu |
