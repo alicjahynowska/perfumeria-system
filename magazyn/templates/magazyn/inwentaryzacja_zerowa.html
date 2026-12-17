@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Inwentaryzacja zerowa{% endblock %}
+{% block content %}
+<h1>Inwentaryzacja zerowa: {{ lokalizacja }}</h1>
+<p>Wpisz, ile każdego produktu faktycznie jest na półce. Zapisane zostaną tylko pozycje, które się zmieniły, a każda zmiana trafi do historii jako korekta.</p>
+{% if bledy %}<p class="blad">Popraw zaznaczone pola.</p>{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <h2>Składniki</h2>
+    {% include "magazyn/_tabela_inwentaryzacji.html" with pozycje=skladniki %}
+    <h2>Akcesoria</h2>
+    {% include "magazyn/_tabela_inwentaryzacji.html" with pozycje=akcesoria %}
+    <button type="submit">Zapisz stany</button>
+    <a href="{% url 'stany' %}?lokalizacja={{ lokalizacja.pk }}" style="margin-left:1rem">Anuluj</a>
+</form>
+{% endblock %}

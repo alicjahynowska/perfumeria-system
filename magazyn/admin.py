@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Akcesorium, Pojemnosc, Skladnik, Stan, ZestawAkcesoriow
+from .models import Akcesorium, Pojemnosc, RuchMagazynowy, Skladnik, Stan, ZestawAkcesoriow
 
 
 @admin.register(Skladnik)
@@ -49,3 +49,27 @@ class StanAdmin(admin.ModelAdmin):
     @admin.display(description="ilość")
     def ilosc_tekst(self, obj):
         return obj.ilosc_tekst
+
+
+@admin.register(RuchMagazynowy)
+class RuchMagazynowyAdmin(admin.ModelAdmin):
+    """Historia zmian stanów: tylko do odczytu, nikt jej nie edytuje."""
+
+    list_display = ("data", "lokalizacja", "produkt", "zmiana_ilosci", "rodzaj", "uzytkownik", "notatka")
+    list_filter = ("rodzaj", "lokalizacja")
+    search_fields = ("skladnik__nazwa", "akcesorium__nazwa", "notatka")
+    date_hierarchy = "data"
+    list_select_related = ("lokalizacja", "skladnik", "akcesorium", "uzytkownik")
+
+    @admin.display(description="produkt")
+    def produkt(self, obj):
+        return obj.produkt
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

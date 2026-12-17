@@ -1,0 +1,19 @@
+{% if pozycje %}
+<table class="tabela">
+    <thead><tr><th>Produkt</th><th>Teraz w systemie</th><th>Faktycznie</th></tr></thead>
+    <tbody>
+    {% for s in pozycje %}
+        <tr>
+            <td><label for="stan_{{ s.pk }}" style="margin:0;font-weight:normal">{{ s.produkt }}</label></td>
+            <td>{{ s.ilosc_tekst }}</td>
+            <td>
+                <input type="text" inputmode="decimal" name="stan_{{ s.pk }}" id="stan_{{ s.pk }}" value="{{ s.wartosc_formularza|default_if_none:'' }}"> {{ s.jednostka_wprowadzania }}
+                {% if s.blad %}<div class="blad">{{ s.blad }}</div>{% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Brak pozycji. Administrator musi najpierw wczytać dane startowe.</p>
+{% endif %}
