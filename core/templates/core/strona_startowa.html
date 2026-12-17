@@ -1,5 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Witaj w systemie receptur i stanów</h1>
-<p>Aplikacja działa. Kolejne funkcje (logowanie, receptury, stany, dostawy) pojawią się w następnych sprintach.</p>
+<h1>Dzień dobry, {{ user.first_name|default:user.username }}</h1>
+<div class="karta">
+    <p><strong>Rola:</strong> {{ user.get_rola_display }}</p>
+    {% if user.jest_perfumiarzem %}
+        <p><strong>Główna perfumeria:</strong> {{ user.glowna_perfumeria|default:"brak przypisania" }}{% if user.ma_inwentaryzacje %} (z inwentaryzacją){% endif %}</p>
+        {% with inne=przypisania %}
+        {% if inne %}<p><strong>Perfumerie:</strong> {% for p in inne %}{{ p.lokalizacja }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        {% endwith %}
+    {% endif %}
+</div>
+<p>Receptury, stany i dostawy pojawią się w kolejnych sprintach.</p>
 {% endblock %}
