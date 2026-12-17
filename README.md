@@ -1,4 +1,7 @@
 # perfumeria-system
+
+[![Testy](https://github.com/alicjahynowska/perfumeria-system/actions/workflows/testy.yml/badge.svg)](https://github.com/alicjahynowska/perfumeria-system/actions/workflows/testy.yml)
+
 System łączący bazę receptur perfum ze stanami magazynowymi sieci perfumerii.
 
 Dokumentacja: [diagram ERD](docs/ERD.md), [diagramy UML](docs/UML.md).
@@ -25,6 +28,9 @@ Zatrzymanie: `Ctrl + C`, a potem `docker compose down`.
 ```
 docker compose run --rm web python manage.py test
 ```
+
+Testy uruchamiają się też automatycznie w GitHub Actions przy każdym pull requeście i każdej zmianie w `main`
+(plik `.github/workflows/testy.yml`). Wynik widać w pull requeście i w zakładce **Actions**.
 
 ## Konfiguracja
 
