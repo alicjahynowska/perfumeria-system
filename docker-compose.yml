@@ -1,0 +1,32 @@
+# Uruchomienie lokalne: docker compose up --build
+# Aplikacja: http://localhost:8000
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: perfumeria
+      POSTGRES_USER: perfumeria
+      POSTGRES_PASSWORD: perfumeria
+    volumes:
+      - dane_bazy:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U perfumeria"]
+      interval: 5s
+      retries: 10
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://perfumeria:perfumeria@db:5432/perfumeria
+      DJANGO_DEBUG: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dane_bazy:
