@@ -1,6 +1,6 @@
 # perfumeria-system
 
-[![Testy](https://github.com/alicjahynowska/perfumeria-system/actions/workflows/testy.yml/badge.svg)](https://github.com/alicjahynowska/perfumeria-system/actions/workflows/testy.yml)
+[![Wdrożenie](https://github.com/alicjahynowska/perfumeria-system/actions/workflows/wdrozenie.yml/badge.svg)](https://github.com/alicjahynowska/perfumeria-system/actions/workflows/wdrozenie.yml)
 
 System łączący bazę receptur perfum ze stanami magazynowymi sieci perfumerii.
 
@@ -50,6 +50,18 @@ docker compose run --rm web python manage.py test
 
 Testy uruchamiają się też automatycznie w GitHub Actions przy każdym pull requeście i każdej zmianie w `main`
 (plik `.github/workflows/testy.yml`). Wynik widać w pull requeście i w zakładce **Actions**.
+
+## Wdrożenie (Azure)
+
+Aplikacja działa w **Azure Container Apps**, a baza w **Azure Database for PostgreSQL**.
+Po każdej zmianie w `main` workflow `.github/workflows/wdrozenie.yml`:
+1. uruchamia testy,
+2. buduje obraz Dockera i wysyła go do GitHub Container Registry (`ghcr.io/alicjahynowska/perfumeria-system`),
+3. loguje się do Azure bez hasła (OpenID Connect) i podmienia wersję aplikacji,
+4. sprawdza, czy nowa wersja odpowiada pod `/health/`.
+
+Jednorazowe przygotowanie Azure wykonuje skrypt `scripts/azure_przygotowanie.sh` uruchamiany w Azure Cloud Shell.
+Hasło do bazy i klucz aplikacji są przechowywane tylko jako sekrety aplikacji w Azure.
 
 ## Konfiguracja
 

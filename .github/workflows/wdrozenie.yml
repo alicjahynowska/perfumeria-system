@@ -1,0 +1,85 @@
+name: Wdrożenie
+
+# Po każdej zmianie w main: testy, zbudowanie obrazu Dockera, wysłanie go do
+# GitHub Container Registry i podmiana wersji aplikacji w Azure Container Apps.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write   # logowanie do Azure bez hasła (OpenID Connect)
+
+env:
+  OBRAZ: ghcr.io/${{ github.repository }}
+  GRUPA_ZASOBOW: perfumeria-rg
+  APLIKACJA: perfumeria-app
+
+concurrency:
+  group: wdrozenie
+  cancel-in-progress: false
+
+jobs:
+  testy:
+    uses: ./.github/workflows/testy.yml
+
+  obraz:
+    needs: testy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie kodu
+        uses: actions/checkout@v4
+
+      - name: Logowanie do GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Budowanie i wysłanie obrazu
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.OBRAZ }}:${{ github.sha }}
+            ${{ env.OBRAZ }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+  azure:
+    needs: obraz
+    # Uruchamia się dopiero, gdy w ustawieniach repozytorium są dane do Azure.
+    if: ${{ vars.AZURE_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: produkcja
+    steps:
+      - name: Logowanie do Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Podmiana wersji aplikacji
+        run: |
+          az containerapp update \
+            --name "$APLIKACJA" \
+            --resource-group "$GRUPA_ZASOBOW" \
+            --image "$OBRAZ:${{ github.sha }}"
+
+      - name: Adres aplikacji
+        run: |
+          ADRES=$(az containerapp show --name "$APLIKACJA" --resource-group "$GRUPA_ZASOBOW" --query properties.configuration.ingress.fqdn -o tsv)
+          echo "Aplikacja: https://$ADRES" >> "$GITHUB_STEP_SUMMARY"
+          for i in $(seq 1 30); do
+            if curl -fsS "https://$ADRES/health/" ; then echo; echo "Aplikacja odpowiada."; exit 0; fi
+            sleep 10
+          done
+          echo "Aplikacja nie odpowiada na /health/ po 5 minutach." >&2
+          exit 1
