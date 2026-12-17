@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}System receptur i stanów{% endblock %}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #faf8f5; }
+        header { background: #3d2b3d; color: #fff; padding: 1rem 2rem; }
+        main { max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    </style>
+</head>
+<body>
+    <header><strong>System receptur i stanów magazynowych</strong></header>
+    <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
