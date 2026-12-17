@@ -108,3 +108,96 @@ class WidokStanowTest(TestCase):
         admin = Uzytkownik.objects.create_superuser("szef", password="x")
         self.client.force_login(admin)
         self.assertEqual(self.client.get(reverse("admin:magazyn_stan_changelist")).status_code, 200)
+
+
+class InwentaryzacjaZerowaTest(TestCase):
+    def setUp(self):
+        from .models import RuchMagazynowy
+        self.Ruch = RuchMagazynowy
+        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
+        self.gdansk = Lokalizacja.objects.get(nazwa="Perfumeria Gdańsk")
+        self.magazyn = Lokalizacja.objects.get(typ="magazyn")
+        self.anna = Uzytkownik.objects.create_user("anna", password="x")
+        Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True, inwentaryzacja=True)
+        Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.gdansk)
+        self.bez_inw = Uzytkownik.objects.create_user("bartek", password="x")
+        Przypisanie.objects.create(uzytkownik=self.bez_inw, lokalizacja=self.krakow, glowna=True)
+        self.marek = Uzytkownik.objects.create_user("marek", password="x", rola=Uzytkownik.Rola.MAGAZYNIER)
+
+    def url(self, lok):
+        return reverse("inwentaryzacja_zerowa", args=[lok.pk])
+
+    def stan(self, lok, nazwa):
+        return Stan.objects.get(lokalizacja=lok, skladnik__nazwa=nazwa) if Skladnik.objects.filter(nazwa=nazwa).exists() \
+            else Stan.objects.get(lokalizacja=lok, akcesorium__nazwa=nazwa)
+
+    def test_uprawnienia(self):
+        self.client.force_login(self.anna)
+        self.assertEqual(self.client.get(self.url(self.krakow)).status_code, 200)
+        self.assertEqual(self.client.get(self.url(self.gdansk)).status_code, 403)  # nie główna
+        self.assertEqual(self.client.get(self.url(self.magazyn)).status_code, 403)
+        self.client.force_login(self.bez_inw)
+        self.assertEqual(self.client.get(self.url(self.krakow)).status_code, 403)  # bez dodatku inwentaryzacja
+        self.client.force_login(self.marek)
+        self.assertEqual(self.client.get(self.url(self.magazyn)).status_code, 200)
+        self.assertEqual(self.client.get(self.url(self.krakow)).status_code, 403)
+
+    def test_zapis_w_jednostkach_z_polki_i_ruchy(self):
+        self.client.force_login(self.anna)
+        bergamotka = self.stan(self.krakow, "Bergamotka")
+        alkohol = self.stan(self.krakow, "Alkohol")
+        pudelko = self.stan(self.krakow, "Pudełko 50 ml")
+        odp = self.client.post(self.url(self.krakow), {
+            f"stan_{bergamotka.pk}": "340,5",
+            f"stan_{alkohol.pk}": "17,4",   # litry
+            f"stan_{pudelko.pk}": "45",
+        })
+        self.assertRedirects(odp, f"{reverse('stany')}?lokalizacja={self.krakow.pk}")
+        bergamotka.refresh_from_db(); alkohol.refresh_from_db(); pudelko.refresh_from_db()
+        self.assertEqual(bergamotka.ilosc, Decimal("340.5"))
+        self.assertEqual(alkohol.ilosc, Decimal("17400"))
+        self.assertEqual(alkohol.ilosc_tekst, "3 baniaki + 2,4 l")
+        self.assertEqual(pudelko.ilosc, 45)
+        ruchy = self.Ruch.objects.filter(lokalizacja=self.krakow)
+        self.assertEqual(ruchy.count(), 3)
+        self.assertTrue(all(r.rodzaj == "korekta" and r.uzytkownik == self.anna for r in ruchy))
+
+    def test_magazyn_wpisuje_olejki_w_kg(self):
+        self.client.force_login(self.marek)
+        bergamotka = self.stan(self.magazyn, "Bergamotka")
+        self.client.post(self.url(self.magazyn), {f"stan_{bergamotka.pk}": "2,5"})
+        bergamotka.refresh_from_db()
+        self.assertEqual(bergamotka.ilosc, Decimal("2500"))
+
+    def test_ponowny_zapis_bez_zmian_nie_tworzy_ruchow(self):
+        self.client.force_login(self.anna)
+        bergamotka = self.stan(self.krakow, "Bergamotka")
+        self.client.post(self.url(self.krakow), {f"stan_{bergamotka.pk}": "100"})
+        self.client.post(self.url(self.krakow), {f"stan_{bergamotka.pk}": "100"})
+        self.assertEqual(self.Ruch.objects.count(), 1)
+        self.client.post(self.url(self.krakow), {f"stan_{bergamotka.pk}": "90"})
+        self.assertEqual(list(self.Ruch.objects.values_list("zmiana_ilosci", flat=True)), [Decimal("-10"), Decimal("100")])
+
+    def test_bledna_wartosc_nic_nie_zapisuje(self):
+        self.client.force_login(self.anna)
+        bergamotka = self.stan(self.krakow, "Bergamotka")
+        wanilia = self.stan(self.krakow, "Wanilia")
+        odp = self.client.post(self.url(self.krakow), {f"stan_{bergamotka.pk}": "100", f"stan_{wanilia.pk}": "-5"})
+        self.assertEqual(odp.status_code, 200)
+        self.assertContains(odp, "Wpisz liczbę większą lub równą zero.")
+        self.assertEqual(self.Ruch.objects.count(), 0)
+        odp = self.client.post(self.url(self.krakow), {f"stan_{wanilia.pk}": "abc"})
+        self.assertContains(odp, "Wpisz liczbę")
+
+    def test_przycisk_widoczny_tylko_z_uprawnieniem(self):
+        self.client.force_login(self.anna)
+        self.assertContains(self.client.get(reverse("stany")), "inwentaryzacja zerowa")
+        self.client.force_login(self.bez_inw)
+        self.assertNotContains(self.client.get(reverse("stany")), "inwentaryzacja zerowa")
+
+    def test_historia_w_panelu_tylko_do_odczytu(self):
+        admin = Uzytkownik.objects.create_superuser("szef", password="x")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(reverse("admin:magazyn_ruchmagazynowy_changelist")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("admin:magazyn_ruchmagazynowy_add")).status_code, 403)

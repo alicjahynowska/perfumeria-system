@@ -176,6 +176,36 @@ class Stan(models.Model):
         return f"{_liczba(ilosc)} ml"
 
     @property
+    def jednostka_wprowadzania(self):
+        """Jednostka, w której pracownik wpisuje ilość (taka, w jakiej liczy na półce)."""
+        if self.akcesorium_id:
+            return self.akcesorium.jednostka
+        if self.skladnik.jest_alkoholem:
+            return "l"
+        if self.lokalizacja.typ == Lokalizacja.Typ.MAGAZYN:
+            return "kg"
+        return "ml"
+
+    def na_ml(self, wartosc):
+        """Zamienia ilość wpisaną w jednostce_wprowadzania na jednostkę bazy (ml albo sztuki)."""
+        wartosc = Decimal(wartosc)
+        j = self.jednostka_wprowadzania
+        if j == "l":
+            return wartosc * 1000
+        if j == "kg":
+            return wartosc * 1000 / self.skladnik.gestosc
+        return wartosc
+
+    def z_ml(self, ilosc):
+        ilosc = Decimal(ilosc)
+        j = self.jednostka_wprowadzania
+        if j == "l":
+            return ilosc / 1000
+        if j == "kg":
+            return ilosc * self.skladnik.gestosc / 1000
+        return ilosc
+
+    @property
     def ilosc_tekst(self):
         return self.formatuj(self.ilosc)
 
@@ -185,3 +215,41 @@ class Stan(models.Model):
 
     def __str__(self):
         return f"{self.lokalizacja}: {self.produkt} = {self.ilosc_tekst}"
+
+
+class RuchMagazynowy(models.Model):
+    """Każda zmiana stanu: kto, kiedy, gdzie, czego i o ile. Tworzona tylko przez system."""
+
+    class Rodzaj(models.TextChoices):
+        WYKONANIE = "wykonanie", "Wykonanie perfum"
+        WYSYLKA = "wysylka", "Wysyłka"
+        PRZYJECIE = "przyjecie", "Przyjęcie dostawy"
+        STRATA = "strata", "Strata w transporcie"
+        KOREKTA = "korekta", "Korekta"
+
+    lokalizacja = models.ForeignKey(Lokalizacja, on_delete=models.PROTECT, related_name="ruchy")
+    skladnik = models.ForeignKey(Skladnik, on_delete=models.PROTECT, null=True, blank=True, related_name="ruchy")
+    akcesorium = models.ForeignKey(Akcesorium, on_delete=models.PROTECT, null=True, blank=True, related_name="ruchy")
+    zmiana_ilosci = models.DecimalField("zmiana ilości", max_digits=12, decimal_places=2)
+    rodzaj = models.CharField(max_length=20, choices=Rodzaj.choices)
+    uzytkownik = models.ForeignKey("konta.Uzytkownik", on_delete=models.PROTECT, related_name="ruchy")
+    notatka = models.CharField(max_length=255, blank=True)
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "ruch magazynowy"
+        verbose_name_plural = "ruchy magazynowe"
+        ordering = ["-data", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(skladnik__isnull=False, akcesorium__isnull=True) | Q(skladnik__isnull=True, akcesorium__isnull=False)),
+                name="ruch_skladnika_albo_akcesorium",
+            ),
+        ]
+
+    @property
+    def produkt(self):
+        return self.skladnik or self.akcesorium
+
+    def __str__(self):
+        return f"{self.data:%Y-%m-%d %H:%M} {self.lokalizacja}: {self.produkt} {self.zmiana_ilosci:+}"
