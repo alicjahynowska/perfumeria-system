@@ -1,0 +1,58 @@
+name: Testy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: perfumeria
+          POSTGRES_USER: perfumeria
+          POSTGRES_PASSWORD: perfumeria
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U perfumeria"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://perfumeria:perfumeria@localhost:5432/perfumeria
+      DJANGO_SECRET_KEY: tylko-do-testow-w-github-actions
+      DJANGO_DEBUG: "false"
+
+    steps:
+      - name: Pobranie kodu
+        uses: actions/checkout@v4
+
+      - name: Instalacja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Instalacja zależności
+        run: pip install -r requirements.txt
+
+      - name: Sprawdzenie brakujących migracji
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Testy
+        run: python manage.py test --verbosity 2
+
+  obraz-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie kodu
+        uses: actions/checkout@v4
+
+      - name: Budowanie obrazu Dockera
+        run: docker build -t perfumeria-system .
