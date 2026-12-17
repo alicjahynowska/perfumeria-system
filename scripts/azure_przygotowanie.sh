@@ -53,9 +53,13 @@ for i in 1 2 3 4 5 6; do
 done
 
 echo "6/6 Zaufanie dla GitHub Actions (bez haseł, przez OpenID Connect)..."
-az identity federated-credential create --name github-produkcja --identity-name "$TOZSAMOSC" --resource-group "$GRUPA" \
+# GitHub przedstawia się identyfikatorem z numerami konta i repozytorium,
+# np. repo:alicjahynowska@191497939/perfumeria-system@1492498726:environment:produkcja
+OWNER_ID=$(curl -fsS "https://api.github.com/users/${REPO%%/*}" | python3 -c 'import sys, json; print(json.load(sys.stdin)["id"])')
+REPO_ID=$(curl -fsS "https://api.github.com/repos/${REPO}" | python3 -c 'import sys, json; print(json.load(sys.stdin)["id"])')
+az identity federated-credential create --name github-produkcja-id --identity-name "$TOZSAMOSC" --resource-group "$GRUPA" \
   --issuer https://token.actions.githubusercontent.com \
-  --subject "repo:${REPO}:environment:produkcja" \
+  --subject "repo:${REPO%%/*}@${OWNER_ID}/${REPO##*/}@${REPO_ID}:environment:produkcja" \
   --audiences api://AzureADTokenExchange -o none
 
 ADRES=$(az containerapp show --name "$APLIKACJA" --resource-group "$GRUPA" --query properties.configuration.ingress.fqdn -o tsv)
