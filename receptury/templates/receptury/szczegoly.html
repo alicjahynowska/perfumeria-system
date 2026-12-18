@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Receptura{% endblock %}
+{% block content %}
+<h1>{{ receptura.nazwa_zapachu|default:"Receptura bez nazwy" }}</h1>
+<div class="karta">
+    <p><strong>Klient:</strong> {{ receptura.klient }}{% if receptura.klient.telefon %}, tel. {{ receptura.klient.telefon }}{% endif %}</p>
+    <p><strong>Powstała:</strong> {{ receptura.data_utworzenia|date:"d.m.Y H:i" }}, {{ receptura.lokalizacja }}, perfumiarz: {{ receptura.utworzona_przez }}</p>
+    <p><strong>Suma receptury bazowej:</strong> {{ receptura.suma_tekst }}</p>
+</div>
+<h2>Składniki</h2>
+<table class="tabela">
+    <thead><tr><th>Składnik</th><th>Ilość</th></tr></thead>
+    <tbody>
+    {% for p in pozycje %}
+        <tr><td>{{ p.skladnik }}</td><td>{{ p.tekst }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+<p><a class="przycisk" href="{% url 'receptura_nowa' %}?klient={{ receptura.klient.pk }}">+ Nowa receptura dla tego klienta</a></p>
+{% if inne %}
+<h2>Inne receptury klienta</h2>
+<ul>{% for r in inne %}<li><a href="{% url 'receptura' r.pk %}">{{ r.nazwa_zapachu|default:"bez nazwy" }}</a> ({{ r.data_utworzenia|date:"d.m.Y" }})</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

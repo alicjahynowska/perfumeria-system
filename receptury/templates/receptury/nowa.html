@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Nowa receptura{% endblock %}
+{% block content %}
+<h1>Nowa receptura</h1>
+<form method="post">
+    {% csrf_token %}
+    <div class="karta">
+        <h2>Klient</h2>
+        {% if klient %}
+            <input type="hidden" name="klient_id" value="{{ klient.pk }}">
+            <p><strong>{{ klient }}</strong>{% if klient.telefon %}, tel. {{ klient.telefon }}{% endif %}</p>
+        {% else %}
+            {{ klient_form.non_field_errors }}
+            <div class="siatka">
+                <div><label for="{{ klient_form.imie.id_for_label }}">Imię</label>{{ klient_form.imie }}</div>
+                <div><label for="{{ klient_form.nazwisko.id_for_label }}">Nazwisko albo nazwa firmy</label>{{ klient_form.nazwisko }}</div>
+                <div><label for="{{ klient_form.telefon.id_for_label }}">Telefon (opcjonalnie)</label>{{ klient_form.telefon }}</div>
+                <div><label>{{ klient_form.zgoda_rodo }} Zgoda RODO</label>
+                     <label for="{{ klient_form.data_zgody.id_for_label }}">Data zgody</label>{{ klient_form.data_zgody }}{{ klient_form.data_zgody.errors }}</div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="karta">
+        <h2>Receptura</h2>
+        {{ receptura_form.non_field_errors }}
+        <div class="siatka">
+            <div><label for="{{ receptura_form.nazwa_zapachu.id_for_label }}">Nazwa zapachu (opcjonalnie)</label>{{ receptura_form.nazwa_zapachu }}</div>
+            <div><label for="{{ receptura_form.lokalizacja.id_for_label }}">Perfumeria</label>{{ receptura_form.lokalizacja }}</div>
+        </div>
+        <h3>Składniki</h3>
+        <p class="podpowiedz">Ilości w ml co 0,25 (np. 1,75). Małe ilości w kroplach (40 kropel = 1 ml). Puste wiersze są pomijane.</p>
+        {{ pozycje.management_form }}
+        {% if pozycje.non_form_errors %}<p class="blad">{{ pozycje.non_form_errors|join:" " }}</p>{% endif %}
+        <table class="tabela">
+            <thead><tr><th>Składnik</th><th>Ilość</th><th>Jednostka</th></tr></thead>
+            <tbody>
+            {% for f in pozycje %}
+                <tr>
+                    <td>{{ f.skladnik }}{% for e in f.skladnik.errors %}<div class="blad">{{ e }}</div>{% endfor %}</td>
+                    <td>{{ f.ilosc }}{% for e in f.ilosc.errors %}<div class="blad">{{ e }}</div>{% endfor %}</td>
+                    <td>{{ f.jednostka }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <button type="submit">Zapisz recepturę</button>
+    <a href="{% url 'receptury' %}" style="margin-left:1rem">Anuluj</a>
+</form>
+{% endblock %}

@@ -83,6 +83,7 @@ Hasła i klucze nie są zapisywane w kodzie.
 | `config/` | ustawienia i adresy URL projektu |
 | `konta/` | użytkownicy, role, lokalizacje i przypisania do perfumerii, logowanie |
 | `magazyn/` | składniki, akcesoria, pojemności, zestawy akcesoriów, stany i dane startowe |
+| `receptury/` | klienci, receptury, składniki receptur (ml i krople), suma i mnożnik, wyszukiwanie |
 | `core/` | strona startowa, strona magazynu, adres `/health/` |
 | `templates/` | wspólny szablon stron |
 | `docs/` | dokumentacja projektu |
