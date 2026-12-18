@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Magazyn{% endblock %}
+{% block content %}
+<h1>Magazyn główny</h1>
+<p class="wiersz">
+    {% if magazyn %}<a class="przycisk" href="{% url 'stany' %}?lokalizacja={{ magazyn.pk }}">Stany magazynu</a>{% endif %}
+    <a class="przycisk drugi" href="{% url 'nowa_wysylka' %}">Nowa wysyłka bez zgłoszenia</a>
+</p>
+
+{% if niskie %}
+<h2>Niski stan w magazynie</h2>
+<p class="ostrzezenie">Poniżej minimum: {{ niskie|length }} {% if niskie|length == 1 %}produkt{% elif niskie|length < 5 %}produkty{% else %}produktów{% endif %}. Warto zamówić je u dostawcy.</p>
+<table class="tabela">
+    <thead><tr><th>Produkt</th><th>Stan</th><th>Minimum</th><th>Brakuje do minimum</th></tr></thead>
+    <tbody>
+    {% for s in niskie %}<tr class="{% if s.ponizej_zera %}ponizej-zera{% else %}ponizej-minimum{% endif %}"><td>{{ s.produkt }}</td><td>{{ s.ilosc_tekst }}</td><td>{{ s.minimum_tekst }}</td><td>{{ s.brakuje_tekst }}</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>Zgłoszenia z perfumerii</h2>
+{% include "dostawy/_tabela_dostaw.html" with dostawy=zgloszenia kolumna_daty="Zgłoszono" pusto="Brak nowych zgłoszeń." %}
+
+<h2>Straty i braki w dostawach</h2>
+{% if rozbieznosci %}
+<table class="tabela">
+    <thead><tr><th>Nr</th><th>Perfumeria</th><th>Przyjęto</th><th>Stracone produkty</th><th></th></tr></thead>
+    <tbody>
+    {% for d in rozbieznosci %}
+        <tr class="ponizej-minimum">
+            <td>{{ d.pk }}</td><td>{{ d.perfumeria }}</td><td>{{ d.data_przyjecia|date:"d.m.Y H:i" }}, {{ d.przyjal }}</td>
+            <td>{% for p in d.stracone %}{{ p.produkt }}: {{ p.stracona_tekst }}{% if p.powod_straty %} ({{ p.powod_straty }}){% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+            <td><a href="{% url 'dostawa' d.pk %}">Szczegóły</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Brak niewyjaśnionych strat.</p>
+{% endif %}
+
+<h2>W drodze</h2>
+{% include "dostawy/_tabela_dostaw.html" with dostawy=w_drodze kolumna_daty="Wysłano" pusto="Nic nie jest w drodze." %}
+
+<h2>Stany perfumerii</h2>
+<p>{% for p in perfumerie %}<a href="{% url 'stany' %}?lokalizacja={{ p.pk }}">{{ p }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+{% endblock %}

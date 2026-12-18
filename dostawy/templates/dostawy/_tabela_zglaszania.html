@@ -1,0 +1,15 @@
+<table class="tabela">
+    <thead><tr><th>Zamów</th><th>Produkt</th><th>Stan</th><th>Minimum</th><th>Ilość</th></tr></thead>
+    <tbody>
+    {% for s in pozycje %}
+        <tr class="{% if s.ponizej_zera %}ponizej-zera{% elif s.ponizej_minimum %}ponizej-minimum{% endif %}">
+            <td><input type="checkbox" name="zamow_{{ s.pk }}" id="zamow_{{ s.pk }}" value="1" {% if s.zaznaczony %}checked{% endif %} aria-label="Zamów {{ s.produkt }}"></td>
+            <td><label for="zamow_{{ s.pk }}" style="margin:0;font-weight:normal">{{ s.produkt }}</label></td>
+            <td>{{ s.ilosc_tekst }}</td>
+            <td>{{ s.minimum_tekst }}</td>
+            <td><input type="text" inputmode="decimal" name="ilosc_{{ s.pk }}" value="{{ s.wartosc_formularza }}" aria-label="Ilość {{ s.produkt }}"> {{ s.jednostka_wprowadzania }}
+                {% if s.blad %}<div class="blad">{{ s.blad }}</div>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

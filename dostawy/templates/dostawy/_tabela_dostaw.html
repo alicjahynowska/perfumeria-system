@@ -1,0 +1,19 @@
+{% if dostawy %}
+<table class="tabela">
+    <thead><tr><th>Nr</th><th>Perfumeria</th><th>Status</th><th>{{ kolumna_daty|default:"Data" }}</th><th>Kto</th><th></th></tr></thead>
+    <tbody>
+    {% for d in dostawy %}
+        <tr class="{% if d.ma_straty and not d.rozbieznosc_wyjasniona %}ponizej-minimum{% endif %}">
+            <td>{{ d.pk }}</td>
+            <td>{{ d.perfumeria }}</td>
+            <td>{{ d.get_status_display }}</td>
+            <td>{{ d.data|date:"d.m.Y H:i" }}</td>
+            <td>{% if d.status == "zgloszona" %}{{ d.zglosil|default:"" }}{% elif d.status == "wyslana" %}{{ d.wyslal|default:"" }}{% else %}{{ d.przyjal|default:"" }}{% endif %}</td>
+            <td><a href="{% url 'dostawa' d.pk %}">Szczegóły</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>{{ pusto|default:"Brak." }}</p>
+{% endif %}

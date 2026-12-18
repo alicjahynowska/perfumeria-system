@@ -234,6 +234,7 @@ class RuchMagazynowy(models.Model):
     rodzaj = models.CharField(max_length=20, choices=Rodzaj.choices)
     uzytkownik = models.ForeignKey("konta.Uzytkownik", on_delete=models.PROTECT, related_name="ruchy")
     wykonanie = models.ForeignKey("receptury.Wykonanie", on_delete=models.PROTECT, null=True, blank=True, related_name="ruchy")
+    dostawa = models.ForeignKey("dostawy.Dostawa", on_delete=models.PROTECT, null=True, blank=True, related_name="ruchy")
     notatka = models.CharField(max_length=255, blank=True)
     data = models.DateTimeField(auto_now_add=True)
 

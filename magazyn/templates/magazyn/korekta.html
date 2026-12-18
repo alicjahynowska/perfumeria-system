@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Korekta stanu{% endblock %}
+{% block content %}
+<h1>Korekta stanu: {{ stan.produkt }}</h1>
+<p>{{ stan.lokalizacja }}. Obecny stan: <strong>{{ stan.ilosc_tekst }}</strong> (minimum {{ stan.minimum_tekst }}).</p>
+<form method="post" class="karta">
+    {% csrf_token %}
+    <label for="ilosc">Faktyczny stan ({{ stan.jednostka_wprowadzania }})</label>
+    <input type="text" inputmode="decimal" name="ilosc" id="ilosc" value="{{ wartosc }}">
+    {% if blad %}<p class="blad">{{ blad }}</p>{% endif %}
+    <label for="notatka">Powód (opcjonalnie)</label>
+    <input type="text" name="notatka" id="notatka" value="{{ notatka }}" placeholder="np. przeliczenie półki, rozlany olejek">
+    <button type="submit">Zapisz korektę</button>
+</form>
+
+<h2>Ostatnie zmiany</h2>
+{% if ruchy %}
+<table class="tabela">
+    <thead><tr><th>Kiedy</th><th>Kto</th><th>Rodzaj</th><th>Zmiana</th><th>Notatka</th></tr></thead>
+    <tbody>
+    {% for r in ruchy %}<tr><td>{{ r.data|date:"d.m.Y H:i" }}</td><td>{{ r.uzytkownik }}</td><td>{{ r.get_rodzaj_display }}</td><td>{{ r.zmiana_tekst }}</td><td>{{ r.notatka }}</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Brak zmian tego produktu.</p>
+{% endif %}
+<p><a href="{% url 'stany' %}?lokalizacja={{ stan.lokalizacja_id }}">Wróć do stanów</a></p>
+{% endblock %}

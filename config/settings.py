@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "konta",
     "magazyn",
     "receptury",
+    "dostawy",
     "core",
 ]
 

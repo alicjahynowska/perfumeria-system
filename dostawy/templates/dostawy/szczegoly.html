@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Dostawa nr {{ dostawa.pk }}{% endblock %}
+{% block content %}
+<h1>Dostawa nr {{ dostawa.pk }} do: {{ dostawa.perfumeria }}</h1>
+<div class="karta">
+    <p><strong>Status:</strong> {{ dostawa.get_status_display }}{% if dostawa.ma_straty %}{% if dostawa.rozbieznosc_wyjasniona %} (rozbieżność wyjaśniona){% else %} (magazyn jeszcze nie wyjaśnił rozbieżności){% endif %}{% endif %}</p>
+    {% if dostawa.data_zgloszenia %}<p><strong>Zgłoszenie:</strong> {{ dostawa.data_zgloszenia|date:"d.m.Y H:i" }}, {{ dostawa.zglosil }}</p>{% endif %}
+    {% if dostawa.data_wyslania %}<p><strong>Wysłano:</strong> {{ dostawa.data_wyslania|date:"d.m.Y H:i" }}, {{ dostawa.wyslal }}, paczek: {{ dostawa.liczba_paczek }}</p>{% endif %}
+    {% if dostawa.data_przyjecia %}<p><strong>Przyjęto:</strong> {{ dostawa.data_przyjecia|date:"d.m.Y H:i" }}, {{ dostawa.przyjal }}</p>{% endif %}
+    {% if dostawa.uwagi %}<p><strong>Uwagi:</strong> {{ dostawa.uwagi|linebreaksbr }}</p>{% endif %}
+</div>
+
+{% if moze_przyjac %}<p><a class="przycisk" href="{% url 'przyjmij' dostawa.pk %}">Przyjmij dostawę</a></p>{% endif %}
+{% if moze_wyslac %}<p><a class="przycisk" href="{% url 'wyslij' dostawa.pk %}">Przygotuj wysyłkę</a></p>{% endif %}
+{% if moze_wyjasnic %}
+    <form method="post" action="{% url 'wyjasnij' dostawa.pk %}" class="wiersz">
+        {% csrf_token %}
+        <a class="przycisk" href="{% url 'nowa_wysylka' %}?ponownie={{ dostawa.pk }}">Wyślij ponownie stracone produkty</a>
+        <button type="submit" class="drugi">Oznacz rozbieżność jako wyjaśnioną</button>
+    </form>
+{% endif %}
+
+<h2>Produkty</h2>
+<table class="tabela">
+    <thead><tr><th>Produkt</th><th>Prośba perfumerii</th>{% if dostawa.status != "zgloszona" %}<th>Wysłano</th>{% endif %}{% if dostawa.data_przyjecia %}<th>Przyjęto</th><th>Strata</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for p in pozycje %}
+        <tr class="{% if p.ilosc_stracona %}ponizej-zera{% endif %}">
+            <td>{{ p.produkt }}</td>
+            <td>{% if dostawa.zglosil %}{{ p.prosba_tekst }}{% else %}–{% endif %}</td>
+            {% if dostawa.status != "zgloszona" %}<td>{% if p.ilosc_wyslana %}{{ p.wyslana_tekst }}{% else %}nie wysłano{% endif %}</td>{% endif %}
+            {% if dostawa.data_przyjecia %}<td>{{ p.przyjeta_tekst }}</td><td>{% if p.ilosc_stracona %}{{ p.stracona_tekst }}{% if p.powod_straty %}: {{ p.powod_straty }}{% endif %}{% endif %}</td>{% endif %}
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+<p><a href="{% if user.jest_magazynierem %}{% url 'magazyn' %}{% else %}{% url 'dostawy' %}{% endif %}">Wróć do listy</a></p>
+{% endblock %}

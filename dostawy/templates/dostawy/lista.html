@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Dostawy{% endblock %}
+{% block content %}
+<h1>Dostawy</h1>
+{% for p in zglaszalne %}
+    <p><a class="przycisk" href="{% url 'zglos' p.pk %}">Zgłoś zapotrzebowanie: {{ p }}</a></p>
+{% endfor %}
+
+<h2>W drodze</h2>
+<p class="podpowiedz">Dostawy wysłane z magazynu, które czekają na przyjęcie w perfumerii.</p>
+{% include "dostawy/_tabela_dostaw.html" with dostawy=w_drodze kolumna_daty="Wysłano" pusto="Nic nie jest w drodze." %}
+
+<h2>Zgłoszone do magazynu</h2>
+{% include "dostawy/_tabela_dostaw.html" with dostawy=zgloszone kolumna_daty="Zgłoszono" pusto="Brak oczekujących zgłoszeń." %}
+
+<h2>Ostatnio przyjęte</h2>
+{% include "dostawy/_tabela_dostaw.html" with dostawy=przyjete kolumna_daty="Przyjęto" pusto="Brak przyjętych dostaw." %}
+{% endblock %}
