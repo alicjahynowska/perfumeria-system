@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Przyjęcie dostawy{% endblock %}
+{% block content %}
+<h1>Przyjęcie dostawy nr {{ dostawa.pk }}: {{ dostawa.perfumeria }}</h1>
+<p>Wysłano {{ dostawa.data_wyslania|date:"d.m.Y H:i" }}, paczek: {{ dostawa.liczba_paczek }}. Sprawdź, czy wszystko dotarło.</p>
+{% if blad_ogolny %}<p class="blad">{{ blad_ogolny }}</p>{% endif %}
+<form method="post">
+    {% csrf_token %}
+    <div class="karta">
+        <p>Jeśli wszystko dotarło całe, wystarczy jedno kliknięcie. Produkty zostaną dodane do stanu perfumerii.</p>
+        <button type="submit" name="akcja" value="calosc" class="glowny" style="margin-left:0">Wszystko dotarło w stanie nienaruszonym</button>
+    </div>
+
+    <h2>Część uszkodzona albo brakuje produktów</h2>
+    <p class="podpowiedz">Wpisz, ile przepadło (np. zbita butelka: 1 szt, wylany olejek: 500 ml) i krótko dlaczego. Do stanu trafi ilość wysłana minus stracona, a magazyn zobaczy zgłoszenie.</p>
+    <table class="tabela">
+        <thead><tr><th>Produkt</th><th>Wysłano</th><th>Stracono</th><th>Powód</th></tr></thead>
+        <tbody>
+        {% for p in pozycje %}
+            <tr>
+                <td>{{ p.produkt }}</td>
+                <td>{{ p.wyslana_tekst }}</td>
+                <td><input type="text" inputmode="decimal" name="strata_{{ p.pk }}" value="{{ p.wartosc_straty }}" aria-label="Stracono {{ p.produkt }}"> {{ p.jednostka }}
+                    {% if p.blad %}<div class="blad">{{ p.blad }}</div>{% endif %}</td>
+                <td><input type="text" name="powod_{{ p.pk }}" value="{{ p.wartosc_powodu }}" style="width:14rem" aria-label="Powód straty {{ p.produkt }}" placeholder="np. zbita w transporcie"></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <button type="submit" name="akcja" value="straty">Przyjmij ze stratami</button>
+</form>
+<p><a href="{% url 'dostawa' dostawa.pk %}">Wróć do dostawy</a></p>
+{% endblock %}

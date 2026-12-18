@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Wysyłka do perfumerii{% endblock %}
+{% block content %}
+<h1>Wysyłka{% if perfumeria %} do: {{ perfumeria }}{% endif %}</h1>
+{% if dostawa %}<p>Na podstawie zgłoszenia nr {{ dostawa.pk }} z {{ dostawa.data_zgloszenia|date:"d.m.Y H:i" }} ({{ dostawa.zglosil }}).{% if dostawa.uwagi %} Uwagi: {{ dostawa.uwagi }}{% endif %}</p>{% endif %}
+{% if ponowna_z %}<p>Ponowna wysyłka produktów straconych w dostawie nr {{ ponowna_z.pk }}.</p>{% endif %}
+
+{% if not perfumeria %}
+<form method="get" class="karta">
+    <label for="perfumeria">Perfumeria</label>
+    <select name="perfumeria" id="perfumeria">
+        {% for p in perfumerie %}<option value="{{ p.pk }}">{{ p }}</option>{% endfor %}
+    </select>
+    <button type="submit">Dalej</button>
+</form>
+{% else %}
+<p class="podpowiedz">Wpisz, ile faktycznie wysyłasz. Olejki wysyła się w piersiówkach (np. 2 × piersiówka 500 ml), alkohol w baniakach albo piersiówkach, akcesoria w sztukach. Puste pole oznacza, że produktu nie wysyłasz. Stan magazynu zmniejszy się od razu po zapisaniu.</p>
+{% if blad_ogolny %}<p class="blad">{{ blad_ogolny }}</p>{% endif %}
+<form method="post">
+    {% csrf_token %}
+    {% if not dostawa %}<input type="hidden" name="perfumeria" value="{{ perfumeria.pk }}">{% endif %}
+    <table class="tabela">
+        <thead><tr><th>Produkt</th>{% if dostawa %}<th>Prośba</th>{% endif %}<th>Liczba</th><th>Opakowanie</th></tr></thead>
+        <tbody>
+        {% for w in wiersze %}
+            <tr>
+                <td>
+                    {% if w.pozycja %}
+                        <input type="hidden" name="pozycja_{{ w.nr }}" value="{{ w.pozycja.pk }}">
+                        <input type="hidden" name="produkt_{{ w.nr }}" value="{{ w.produkt }}">
+                        {{ w.pozycja.produkt }}
+                    {% else %}
+                        <select name="produkt_{{ w.nr }}" aria-label="Produkt w wierszu {{ forloop.counter }}">
+                            <option value="">wybierz produkt…</option>
+                            <optgroup label="Składniki">{% for s in skladniki %}<option value="s{{ s.pk }}" {% if w.produkt_obiekt == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</optgroup>
+                            <optgroup label="Akcesoria">{% for a in akcesoria %}<option value="a{{ a.pk }}" {% if w.produkt_obiekt == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</optgroup>
+                        </select>
+                    {% endif %}
+                </td>
+                {% if dostawa %}<td>{% if w.pozycja %}{{ w.pozycja.prosba_tekst }}{% endif %}</td>{% endif %}
+                <td><input type="text" inputmode="decimal" name="liczba_{{ w.nr }}" value="{{ w.liczba }}" aria-label="Liczba w wierszu {{ forloop.counter }}">
+                    {% if w.blad %}<div class="blad">{{ w.blad }}</div>{% endif %}</td>
+                <td>
+                    {% if w.pozycja and w.pozycja.akcesorium %}
+                        {{ w.pozycja.akcesorium.jednostka }}<input type="hidden" name="opakowanie_{{ w.nr }}" value="">
+                    {% else %}
+                        <select name="opakowanie_{{ w.nr }}" aria-label="Opakowanie w wierszu {{ forloop.counter }}">
+                            <option value="">{% if w.pozycja %}wybierz…{% else %}szt (akcesoria) / wybierz…{% endif %}</option>
+                            {% for p in piersiowki %}<option value="{{ p.pk }}" {% if w.opakowanie == p.pk|stringformat:"s" %}selected{% endif %}>× {{ p.nazwa|lower }}</option>{% endfor %}
+                            <option value="{{ BANIAK }}" {% if w.opakowanie == BANIAK %}selected{% endif %}>× baniak 5 l (alkohol)</option>
+                        </select>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="siatka">
+        <div><label for="liczba_paczek">Liczba paczek</label><input type="text" inputmode="numeric" name="liczba_paczek" id="liczba_paczek" value="{{ liczba_paczek }}"></div>
+        <div><label for="uwagi">Uwagi (opcjonalnie)</label><input type="text" name="uwagi" id="uwagi" value="{{ uwagi }}"></div>
+    </div>
+    <button type="submit">Wyślij i zmniejsz stan magazynu</button>
+</form>
+{% endif %}
+<p><a href="{% url 'magazyn' %}">Wróć do magazynu</a></p>
+{% endblock %}

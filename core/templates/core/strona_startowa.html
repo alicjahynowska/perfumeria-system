@@ -10,5 +10,9 @@
         {% endwith %}
     {% endif %}
 </div>
-<p>Receptury, stany i dostawy pojawią się w kolejnych sprintach.</p>
+<p class="wiersz">
+    {% if user.jest_perfumiarzem or user.jest_administratorem %}<a class="przycisk" href="{% url 'receptury' %}">Receptury</a>{% endif %}
+    <a class="przycisk drugi" href="{% url 'stany' %}">Stany</a>
+    {% if user.jest_magazynierem or user.jest_administratorem %}<a class="przycisk drugi" href="{% url 'magazyn' %}">Magazyn</a>{% else %}<a class="przycisk drugi" href="{% url 'dostawy' %}">Dostawy</a>{% endif %}
+</p>
 {% endblock %}

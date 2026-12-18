@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Zgłoszenie zapotrzebowania{% endblock %}
+{% block content %}
+<h1>Zgłoszenie do magazynu: {{ perfumeria }}</h1>
+<p class="podpowiedz">Zaznacz produkty, których potrzebujesz. Produkty poniżej minimum ({{ liczba_ponizej }}) są zaznaczone od razu, z ilością brakującą do minimum. Ilość jest opcjonalna: możesz ją wyczyścić, a magazyn sam zdecyduje, ile wysłać.</p>
+<form method="post">
+    {% csrf_token %}
+    <h2>Składniki</h2>
+    {% include "dostawy/_tabela_zglaszania.html" with pozycje=skladniki %}
+    <h2>Akcesoria</h2>
+    {% include "dostawy/_tabela_zglaszania.html" with pozycje=akcesoria %}
+    <label for="uwagi">Uwagi dla magazynu (opcjonalnie)</label>
+    <input type="text" name="uwagi" id="uwagi" value="{{ uwagi }}">
+    <button type="submit">Wyślij zgłoszenie do magazynu</button>
+</form>
+<p><a href="{% url 'dostawy' %}">Anuluj</a></p>
+{% endblock %}

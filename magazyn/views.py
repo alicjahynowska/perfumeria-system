@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from konta.models import Lokalizacja
 
-from .models import Stan, _liczba
+from .models import RuchMagazynowy, Stan, _liczba
 from .uslugi import ustaw_stan
 
 
@@ -131,4 +131,45 @@ def do_zamowienia(request):
         )
         for s in pozycje:
             s.brakuje_tekst = s.formatuj(s.stan_minimalny - s.ilosc)
-    return render(request, "magazyn/do_zamowienia.html", {"lokalizacje": lokalizacje, "wybrana": wybrana, "pozycje": pozycje})
+    return render(request, "magazyn/do_zamowienia.html", {
+        "lokalizacje": lokalizacje, "wybrana": wybrana, "pozycje": pozycje,
+        "moze_zglosic": bool(wybrana) and moze_wprowadzac_stany(request.user, wybrana),
+    })
+
+
+def korekta(request, stan_id):
+    """US23: ręczna poprawka stanu jednego produktu, z opcjonalną notatką i historią zmian."""
+    stan = get_object_or_404(Stan.objects.select_related("lokalizacja", "skladnik", "akcesorium"), pk=stan_id)
+    if not moze_wprowadzac_stany(request.user, stan.lokalizacja):
+        raise PermissionDenied
+    blad = None
+    wartosc = _liczba(stan.z_ml(stan.ilosc))
+    notatka = ""
+    if request.method == "POST":
+        wartosc = request.POST.get("ilosc", "")
+        notatka = request.POST.get("notatka", "").strip()[:200]
+        try:
+            nowa = _odczytaj_liczbe(wartosc)
+        except (InvalidOperation, ValueError):
+            nowa, blad = None, "Wpisz liczbę większą lub równą zero."
+        else:
+            if nowa is None:
+                blad = "Wpisz nowy stan."
+        if not blad:
+            ilosc = stan.na_ml(nowa).quantize(Decimal("0.01"))
+            if ilosc == stan.ilosc:
+                messages.info(request, "Stan się nie zmienił.")
+            else:
+                ustaw_stan(stan, ilosc, request.user, "Korekta" + (f": {notatka}" if notatka else ""))
+                stan.refresh_from_db()
+                messages.success(request, f"Poprawiono stan: {stan.produkt} = {stan.ilosc_tekst}.")
+            return redirect(f"{reverse('stany')}?lokalizacja={stan.lokalizacja_id}")
+    ruchy = list(
+        RuchMagazynowy.objects.filter(lokalizacja=stan.lokalizacja, skladnik=stan.skladnik, akcesorium=stan.akcesorium)
+        .select_related("uzytkownik")[:15]
+    )
+    for r in ruchy:
+        r.zmiana_tekst = ("+" if r.zmiana_ilosci > 0 else "") + stan.formatuj(r.zmiana_ilosci)
+    return render(request, "magazyn/korekta.html", {
+        "stan": stan, "wartosc": wartosc, "notatka": notatka, "blad": blad, "ruchy": ruchy,
+    })

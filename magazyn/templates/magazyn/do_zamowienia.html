@@ -11,7 +11,8 @@
     <noscript><button type="submit">Pokaż</button></noscript>
 </form>
 {% endif %}
-<p class="podpowiedz">Produkty, których stan spadł poniżej minimum. Zgłoszenie do magazynu będzie można wysłać w Sprincie 3.</p>
+<p class="podpowiedz">Produkty, których stan spadł poniżej minimum.</p>
+{% if moze_zglosic %}<p><a class="przycisk" href="{% url 'zglos' wybrana.pk %}">Zgłoś zapotrzebowanie do magazynu</a></p>{% endif %}
 {% if pozycje %}
 <table class="tabela">
     <thead><tr><th>Produkt</th><th>Stan</th><th>Minimum</th><th>Brakuje do minimum</th></tr></thead>
