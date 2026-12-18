@@ -233,6 +233,7 @@ class RuchMagazynowy(models.Model):
     zmiana_ilosci = models.DecimalField("zmiana ilości", max_digits=12, decimal_places=2)
     rodzaj = models.CharField(max_length=20, choices=Rodzaj.choices)
     uzytkownik = models.ForeignKey("konta.Uzytkownik", on_delete=models.PROTECT, related_name="ruchy")
+    wykonanie = models.ForeignKey("receptury.Wykonanie", on_delete=models.PROTECT, null=True, blank=True, related_name="ruchy")
     notatka = models.CharField(max_length=255, blank=True)
     data = models.DateTimeField(auto_now_add=True)
 

@@ -7,8 +7,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from konta.models import Uzytkownik
 from konta.uprawnienia import wymaga_roli
 
-from .forms import KlientForm, PozycjeFormSet, RecepturaForm, WyszukiwanieForm, perfumerie_uzytkownika
-from .models import Klient, PozycjaReceptury, Receptura
+from magazyn.models import Pojemnosc
+
+from .forms import KlientForm, PozycjeFormSet, RecepturaForm, WykonanieForm, WyszukiwanieForm, perfumerie_uzytkownika
+from .models import Klient, PozycjaReceptury, Receptura, Wykonanie
+from .wykonanie import BladWykonania, oblicz_zuzycie, zapisz_wykonanie
 
 PERFUMIARZ = Uzytkownik.Rola.PERFUMIARZ
 
@@ -16,7 +19,7 @@ PERFUMIARZ = Uzytkownik.Rola.PERFUMIARZ
 @wymaga_roli(PERFUMIARZ)
 def lista(request):
     form = WyszukiwanieForm(request.GET or None)
-    receptury = Receptura.objects.select_related("klient", "lokalizacja")
+    receptury = Receptura.objects.select_related("klient", "lokalizacja").prefetch_related("wykonania__pojemnosc")
     q = ""
     if form.is_valid():
         q = form.cleaned_data["q"].strip()
@@ -82,8 +85,64 @@ def szczegoly(request, pk):
     receptura = get_object_or_404(
         Receptura.objects.select_related("klient", "lokalizacja", "utworzona_przez"), pk=pk
     )
+    pozycje = list(receptura.pozycje.select_related("skladnik"))
+    przeliczenia = []
+    for p in Pojemnosc.objects.filter(typ=Pojemnosc.Typ.BUTELKA).order_by("ml"):
+        m = receptura.mnoznik(p.ml)
+        if m:
+            przeliczenia.append({"pojemnosc": p, "mnoznik": m, "razem": receptura.suma_ml * m})
+    for poz in pozycje:
+        poz.przeliczone = [poz.tekst(x["mnoznik"]) for x in przeliczenia]
     return render(request, "receptury/szczegoly.html", {
         "receptura": receptura,
-        "pozycje": receptura.pozycje.select_related("skladnik"),
+        "pozycje": pozycje,
+        "przeliczenia": przeliczenia,
+        "wykonania": receptura.wykonania.select_related("pojemnosc", "lokalizacja", "uzytkownik")[:20],
         "inne": receptura.klient.receptury.exclude(pk=receptura.pk),
     })
+
+
+@wymaga_roli(PERFUMIARZ)
+def wykonaj(request, pk):
+    receptura = get_object_or_404(Receptura.objects.select_related("klient"), pk=pk)
+    if not perfumerie_uzytkownika(request.user).exists():
+        messages.error(request, "Nie masz przypisanej perfumerii.")
+        return redirect("receptura", pk=pk)
+
+    poczatkowe = {"pierwsze": not receptura.wykonania.exists()}
+    form = WykonanieForm(request.POST or None, uzytkownik=request.user, initial=poczatkowe)
+    podglad = None
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            if request.POST.get("akcja") == "zapisz":
+                wykonanie, zuzycie = zapisz_wykonanie(
+                    receptura, d["pojemnosc"], d["liczba_sztuk"], d["lokalizacja"], request.user, d["pierwsze"]
+                )
+                return redirect("wykonanie", pk=wykonanie.pk)
+            mnoznik, zuzycie = oblicz_zuzycie(receptura, d["pojemnosc"], d["liczba_sztuk"], d["lokalizacja"])
+            pozycje = list(receptura.pozycje.select_related("skladnik"))
+            for poz in pozycje:
+                poz.przeliczone = poz.tekst(mnoznik)
+            podglad = {
+                "mnoznik": mnoznik,
+                "razem": receptura.suma_ml * mnoznik,
+                "pozycje": pozycje,
+                "zuzycie": zuzycie,
+                "ostrzezenia": [p for p in zuzycie if p.ponizej_minimum],
+            }
+        except BladWykonania as e:
+            form.add_error(None, str(e))
+    return render(request, "receptury/wykonaj.html", {"receptura": receptura, "form": form, "podglad": podglad})
+
+
+@wymaga_roli(PERFUMIARZ)
+def wykonanie(request, pk):
+    w = get_object_or_404(Wykonanie.objects.select_related("receptura__klient", "lokalizacja", "pojemnosc", "uzytkownik"), pk=pk)
+    ruchy = list(w.ruchy.select_related("skladnik", "akcesorium", "lokalizacja"))
+    stany = {(s.skladnik_id, s.akcesorium_id): s for s in w.lokalizacja.stany.select_related("skladnik", "akcesorium", "lokalizacja")}
+    for r in ruchy:
+        r.stan = stany.get((r.skladnik_id, r.akcesorium_id))
+        r.zuzycie_tekst = r.stan.formatuj(-r.zmiana_ilosci) if r.stan else r.zmiana_ilosci
+    ostrzezenia = [r.stan for r in ruchy if r.stan and r.stan.ponizej_minimum]
+    return render(request, "receptury/wykonanie.html", {"w": w, "ruchy": ruchy, "ostrzezenia": ostrzezenia})

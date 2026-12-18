@@ -142,3 +142,25 @@ def formatuj_ilosc(ilosc, jednostka):
         return f"{n} {'kropla' if n == 1 else 'krople' if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else 'kropli'}"
     s = f"{ilosc.normalize():f}".replace(".", ",")
     return f"{s} ml"
+
+
+class Wykonanie(models.Model):
+    """Wykonanie butelek perfum z receptury. Zapis odejmuje składniki i akcesoria ze stanu perfumerii."""
+
+    receptura = models.ForeignKey(Receptura, on_delete=models.PROTECT, related_name="wykonania")
+    lokalizacja = models.ForeignKey(Lokalizacja, on_delete=models.PROTECT, related_name="wykonania", verbose_name="perfumeria")
+    uzytkownik = models.ForeignKey(Uzytkownik, on_delete=models.PROTECT, related_name="wykonania", verbose_name="perfumiarz")
+    pojemnosc = models.ForeignKey("magazyn.Pojemnosc", on_delete=models.PROTECT, related_name="wykonania", verbose_name="pojemność")
+    mnoznik = models.PositiveIntegerField("mnożnik")
+    liczba_sztuk = models.PositiveIntegerField("liczba sztuk", default=1)
+    pierwsze = models.BooleanField("skomponowanie zapachu", default=False,
+                                   help_text="Pierwsza wizyta: mieszanka bazowa z komponowania jest częścią butelki.")
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "wykonanie perfum"
+        verbose_name_plural = "wykonania perfum"
+        ordering = ["-data"]
+
+    def __str__(self):
+        return f"{self.receptura} – {self.pojemnosc} × {self.liczba_sztuk}"

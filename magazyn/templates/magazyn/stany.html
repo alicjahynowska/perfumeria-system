@@ -22,7 +22,8 @@
         <p><a class="przycisk" href="{% url 'inwentaryzacja_zerowa' wybrana.pk %}">Wprowadź stany (inwentaryzacja zerowa)</a></p>
     {% endif %}
     {% if liczba_ponizej %}
-        <p class="ostrzezenie">Poniżej minimum: {{ liczba_ponizej }} {% if liczba_ponizej == 1 %}produkt{% elif liczba_ponizej < 5 %}produkty{% else %}produktów{% endif %}. Są wyróżnione na liście.</p>
+        <p class="ostrzezenie">Poniżej minimum: {{ liczba_ponizej }} {% if liczba_ponizej == 1 %}produkt{% elif liczba_ponizej < 5 %}produkty{% else %}produktów{% endif %}. Są wyróżnione na liście.
+        {% if wybrana.typ == "perfumeria" %}<a href="{% url 'do_zamowienia' %}?lokalizacja={{ wybrana.pk }}">Lista do zamówienia z magazynu</a>{% endif %}</p>
     {% endif %}
 
     <h2>Składniki</h2>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Wykonanie perfum{% endblock %}
+{% block content %}
+<h1>Wykonanie perfum</h1>
+<p><strong>{{ receptura.nazwa_zapachu|default:"Receptura bez nazwy" }}</strong>, klient: {{ receptura.klient }}, suma receptury bazowej: {{ receptura.suma_tekst }}</p>
+
+<form method="post" class="karta">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<p class="blad">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    <div class="siatka">
+        <div><label for="{{ form.lokalizacja.id_for_label }}">Perfumeria</label>{{ form.lokalizacja }}</div>
+        <div><label for="{{ form.pojemnosc.id_for_label }}">Pojemność butelki</label>{{ form.pojemnosc }}</div>
+        <div><label for="{{ form.liczba_sztuk.id_for_label }}">Liczba butelek</label>{{ form.liczba_sztuk }}{{ form.liczba_sztuk.errors }}</div>
+    </div>
+    <label style="font-weight:normal">{{ form.pierwsze }} {{ form.pierwsze.label }}</label>
+    <button type="submit" name="akcja" value="przelicz">Przelicz</button>
+    {% if podglad %}<button type="submit" name="akcja" value="zapisz" class="glowny">Zapisz wykonanie i odejmij ze stanu</button>{% endif %}
+</form>
+
+{% if podglad %}
+    <h2>Przeliczenie receptury</h2>
+    <p><strong>Mnożnik: × {{ podglad.mnoznik }}</strong> (razem {{ podglad.razem|floatformat:"-2" }} ml na butelkę)</p>
+    <table class="tabela">
+        <thead><tr><th>Składnik</th><th>Receptura bazowa</th><th>Do butelki</th></tr></thead>
+        <tbody>
+        {% for p in podglad.pozycje %}<tr><td>{{ p.skladnik }}</td><td>{{ p.tekst }}</td><td><strong>{{ p.przeliczone }}</strong></td></tr>{% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Co zejdzie ze stanu</h2>
+    {% if podglad.ostrzezenia %}
+        <p class="ostrzezenie">Uwaga: po wykonaniu {{ podglad.ostrzezenia|length }} {% if podglad.ostrzezenia|length == 1 %}produkt spadnie{% else %}produkty spadną{% endif %} poniżej minimum. Możesz mimo to zapisać wykonanie, a produkty trafią na listę do zamówienia.</p>
+    {% endif %}
+    {% include "receptury/_tabela_zuzycia.html" with zuzycie=podglad.zuzycie %}
+{% endif %}
+<p><a href="{% url 'receptura' receptura.pk %}">Wróć do receptury</a></p>
+{% endblock %}

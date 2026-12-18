@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Do zamówienia{% endblock %}
+{% block content %}
+<h1>Do zamówienia z magazynu{% if wybrana %}: {{ wybrana }}{% endif %}</h1>
+{% if lokalizacje|length > 1 %}
+<form method="get" class="karta">
+    <label for="lokalizacja">Perfumeria</label>
+    <select name="lokalizacja" id="lokalizacja" onchange="this.form.submit()">
+        {% for l in lokalizacje %}<option value="{{ l.pk }}" {% if l == wybrana %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit">Pokaż</button></noscript>
+</form>
+{% endif %}
+<p class="podpowiedz">Produkty, których stan spadł poniżej minimum. Zgłoszenie do magazynu będzie można wysłać w Sprincie 3.</p>
+{% if pozycje %}
+<table class="tabela">
+    <thead><tr><th>Produkt</th><th>Stan</th><th>Minimum</th><th>Brakuje do minimum</th></tr></thead>
+    <tbody>
+    {% for s in pozycje %}
+        <tr class="{% if s.ponizej_zera %}ponizej-zera{% else %}ponizej-minimum{% endif %}">
+            <td>{{ s.produkt }}</td><td>{{ s.ilosc_tekst }}</td><td>{{ s.minimum_tekst }}</td><td>{{ s.brakuje_tekst }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% elif wybrana %}
+<p>Wszystkie produkty są powyżej minimum.</p>
+{% endif %}
+<p><a href="{% url 'stany' %}{% if wybrana %}?lokalizacja={{ wybrana.pk }}{% endif %}">Wróć do stanów</a></p>
+{% endblock %}
