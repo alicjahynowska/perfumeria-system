@@ -110,3 +110,25 @@ def inwentaryzacja_zerowa(request, lokalizacja_id):
         "akcesoria": [s for s in pozycje if s.akcesorium_id],
         "bledy": bledy,
     })
+
+
+def do_zamowienia(request):
+    """Produkty poniżej stanu minimalnego, czyli lista do zamówienia z magazynu (US6)."""
+    lokalizacje = [l for l in dostepne_lokalizacje(request.user) if l.typ == Lokalizacja.Typ.PERFUMERIA]
+    wybrana = None
+    if request.GET.get("lokalizacja"):
+        wybrana = next((l for l in lokalizacje if str(l.pk) == request.GET["lokalizacja"]), None)
+        if wybrana is None:
+            raise Http404
+    elif lokalizacje:
+        wybrana = (request.user.glowna_perfumeria if request.user.jest_perfumiarzem else None) or lokalizacje[0]
+    pozycje = []
+    if wybrana:
+        pozycje = list(
+            Stan.objects.ponizej_minimum().filter(lokalizacja=wybrana)
+            .select_related("lokalizacja", "skladnik", "akcesorium")
+            .order_by("akcesorium__rodzaj", "skladnik__nazwa", "akcesorium__nazwa")
+        )
+        for s in pozycje:
+            s.brakuje_tekst = s.formatuj(s.stan_minimalny - s.ilosc)
+    return render(request, "magazyn/do_zamowienia.html", {"lokalizacje": lokalizacje, "wybrana": wybrana, "pozycje": pozycje})

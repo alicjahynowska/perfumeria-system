@@ -9,13 +9,14 @@
 </form>
 {% if receptury %}
 <table class="tabela">
-    <thead><tr><th>Klient</th><th>Telefon</th><th>Nazwa zapachu</th><th>Suma</th><th>Perfumeria</th><th>Data</th></tr></thead>
+    <thead><tr><th>Klient</th><th>Telefon</th><th>Nazwa zapachu</th><th>Pojemność</th><th>Suma</th><th>Perfumeria</th><th>Data</th></tr></thead>
     <tbody>
     {% for r in receptury %}
         <tr>
             <td><a href="{% url 'receptura' r.pk %}">{{ r.klient }}</a></td>
             <td>{{ r.klient.telefon|default:"–" }}</td>
             <td>{{ r.nazwa_zapachu|default:"bez nazwy" }}</td>
+            <td>{% with w=r.wykonania.all|first %}{% if w %}{{ w.pojemnosc.ml }} ml{% else %}–{% endif %}{% endwith %}</td>
             <td>{{ r.suma_tekst }}</td>
             <td>{{ r.lokalizacja }}</td>
             <td>{{ r.data_utworzenia|date:"d.m.Y" }}</td>

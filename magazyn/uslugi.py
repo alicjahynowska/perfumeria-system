@@ -9,7 +9,7 @@ from .models import RuchMagazynowy, Stan
 
 
 @transaction.atomic
-def zmien_stan(stan, zmiana, rodzaj, uzytkownik, notatka=""):
+def zmien_stan(stan, zmiana, rodzaj, uzytkownik, notatka="", **powiazania):
     """Zmienia stan o podaną ilość (plus albo minus) i zapisuje ruch magazynowy."""
     zmiana = Decimal(zmiana)
     if zmiana == 0:
@@ -24,6 +24,7 @@ def zmien_stan(stan, zmiana, rodzaj, uzytkownik, notatka=""):
         rodzaj=rodzaj,
         uzytkownik=uzytkownik,
         notatka=notatka,
+        **powiazania,
     )
 
 

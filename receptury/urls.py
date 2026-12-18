@@ -6,4 +6,6 @@ urlpatterns = [
     path("", views.lista, name="receptury"),
     path("nowa/", views.nowa, name="receptura_nowa"),
     path("<int:pk>/", views.szczegoly, name="receptura"),
+    path("<int:pk>/wykonaj/", views.wykonaj, name="wykonaj"),
+    path("wykonania/<int:pk>/", views.wykonanie, name="wykonanie"),
 ]

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Wykonanie zapisane{% endblock %}
+{% block content %}
+<h1>Wykonanie zapisane</h1>
+<div class="karta">
+    <p><strong>{{ w.receptura.nazwa_zapachu|default:"Receptura bez nazwy" }}</strong>, klient: {{ w.receptura.klient }}</p>
+    <p>{{ w.pojemnosc }} × {{ w.liczba_sztuk }}, mnożnik × {{ w.mnoznik }}{% if w.pierwsze %}, skomponowanie zapachu{% endif %}</p>
+    <p>{{ w.data|date:"d.m.Y H:i" }}, {{ w.lokalizacja }}, perfumiarz: {{ w.uzytkownik }}</p>
+</div>
+{% if ostrzezenia %}
+<div class="ostrzezenie">
+    <strong>Poniżej minimum w {{ w.lokalizacja }}:</strong>
+    <ul>{% for s in ostrzezenia %}<li>{{ s.produkt }}: {{ s.ilosc_tekst }} (minimum {{ s.minimum_tekst }}){% if s.ponizej_zera %}, <strong>stan poniżej zera</strong>{% endif %}</li>{% endfor %}</ul>
+    <a href="{% url 'do_zamowienia' %}?lokalizacja={{ w.lokalizacja.pk }}">Zobacz listę do zamówienia z magazynu</a>
+</div>
+{% endif %}
+<h2>Odjęto ze stanu</h2>
+<table class="tabela">
+    <thead><tr><th>Produkt</th><th>Odjęto</th><th>Stan teraz</th></tr></thead>
+    <tbody>
+    {% for r in ruchy %}
+        <tr class="{% if r.stan.ponizej_zera %}ponizej-zera{% elif r.stan.ponizej_minimum %}ponizej-minimum{% endif %}">
+            <td>{{ r.produkt }}</td><td>{{ r.zuzycie_tekst }}</td><td>{{ r.stan.ilosc_tekst }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+<p><a href="{% url 'receptura' w.receptura.pk %}">Wróć do receptury</a></p>
+{% endblock %}

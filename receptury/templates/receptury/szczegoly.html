@@ -7,16 +7,28 @@
     <p><strong>Powstała:</strong> {{ receptura.data_utworzenia|date:"d.m.Y H:i" }}, {{ receptura.lokalizacja }}, perfumiarz: {{ receptura.utworzona_przez }}</p>
     <p><strong>Suma receptury bazowej:</strong> {{ receptura.suma_tekst }}</p>
 </div>
-<h2>Składniki</h2>
+<p class="wiersz">
+    <a class="przycisk" href="{% url 'wykonaj' receptura.pk %}">Wykonaj perfumy</a>
+    <a class="przycisk drugi" href="{% url 'receptura_nowa' %}?klient={{ receptura.klient.pk }}">+ Nowa receptura dla tego klienta</a>
+</p>
+<h2>Składniki i przeliczenie na pojemności</h2>
 <table class="tabela">
-    <thead><tr><th>Składnik</th><th>Ilość</th></tr></thead>
+    <thead><tr><th>Składnik</th><th>Receptura bazowa</th>{% for x in przeliczenia %}<th>{{ x.pojemnosc.ml }} ml (× {{ x.mnoznik }})</th>{% endfor %}</tr></thead>
     <tbody>
     {% for p in pozycje %}
-        <tr><td>{{ p.skladnik }}</td><td>{{ p.tekst }}</td></tr>
+        <tr><td>{{ p.skladnik }}</td><td>{{ p.tekst }}</td>{% for t in p.przeliczone %}<td>{{ t }}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody>
 </table>
-<p><a class="przycisk" href="{% url 'receptura_nowa' %}?klient={{ receptura.klient.pk }}">+ Nowa receptura dla tego klienta</a></p>
+{% if wykonania %}
+<h2>Wykonania</h2>
+<table class="tabela">
+    <thead><tr><th>Data</th><th>Pojemność</th><th>Sztuk</th><th>Perfumeria</th><th>Perfumiarz</th></tr></thead>
+    <tbody>
+    {% for w in wykonania %}<tr><td><a href="{% url 'wykonanie' w.pk %}">{{ w.data|date:"d.m.Y H:i" }}</a></td><td>{{ w.pojemnosc.ml }} ml</td><td>{{ w.liczba_sztuk }}</td><td>{{ w.lokalizacja }}</td><td>{{ w.uzytkownik }}</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endif %}
 {% if inne %}
 <h2>Inne receptury klienta</h2>
 <ul>{% for r in inne %}<li><a href="{% url 'receptura' r.pk %}">{{ r.nazwa_zapachu|default:"bez nazwy" }}</a> ({{ r.data_utworzenia|date:"d.m.Y" }})</li>{% endfor %}</ul>

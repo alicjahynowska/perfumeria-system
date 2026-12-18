@@ -76,3 +76,19 @@ PozycjeFormSet = formset_factory(PozycjaForm, formset=BazowyPozycjeFormSet, extr
 class WyszukiwanieForm(forms.Form):
     q = forms.CharField(label="Szukaj", required=False,
                         widget=forms.TextInput(attrs={"placeholder": "imię, nazwisko, telefon albo nazwa zapachu"}))
+
+
+class WykonanieForm(forms.Form):
+    lokalizacja = forms.ModelChoiceField(label="Perfumeria", queryset=Lokalizacja.objects.none(), empty_label=None)
+    pojemnosc = forms.ModelChoiceField(label="Pojemność butelki", queryset=None, empty_label=None)
+    liczba_sztuk = forms.IntegerField(label="Liczba butelek", min_value=1, max_value=1000, initial=1)
+    pierwsze = forms.BooleanField(label="Skomponowanie zapachu (pierwsza wizyta)", required=False)
+
+    def __init__(self, *args, uzytkownik, **kwargs):
+        from magazyn.models import Pojemnosc
+        super().__init__(*args, **kwargs)
+        self.fields["lokalizacja"].queryset = perfumerie_uzytkownika(uzytkownik)
+        self.fields["pojemnosc"].queryset = Pojemnosc.objects.filter(typ=Pojemnosc.Typ.BUTELKA).order_by("ml")
+        glowna = uzytkownik.glowna_perfumeria
+        if glowna and not self.is_bound:
+            self.initial.setdefault("lokalizacja", glowna.pk)

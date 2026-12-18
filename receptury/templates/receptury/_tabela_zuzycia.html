@@ -1,0 +1,13 @@
+<table class="tabela">
+    <thead><tr><th>Produkt</th><th>Teraz</th><th>Zużycie</th><th>Po wykonaniu</th></tr></thead>
+    <tbody>
+    {% for p in zuzycie %}
+        <tr class="{% if p.ponizej_zera %}ponizej-zera{% elif p.ponizej_minimum %}ponizej-minimum{% endif %}">
+            <td>{{ p.stan.produkt }}{% if p.skad %} <span class="podpowiedz">(w tym z rozrobienia: {{ p.skad|join:", " }})</span>{% endif %}</td>
+            <td>{{ p.stan.ilosc_tekst }}</td>
+            <td>{{ p.ilosc_tekst }}</td>
+            <td>{{ p.po_tekst }}{% if p.ponizej_zera %} <span class="znacznik">poniżej zera</span>{% elif p.ponizej_minimum %} <span class="znacznik">poniżej minimum</span>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
