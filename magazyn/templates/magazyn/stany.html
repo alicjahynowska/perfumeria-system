@@ -18,9 +18,10 @@
 {% if not wybrana %}
     <p>Nie masz przypisanej żadnej perfumerii. Poproś administratora o przypisanie.</p>
 {% else %}
-    {% if moze_wprowadzac %}
-        <p><a class="przycisk" href="{% url 'inwentaryzacja_zerowa' wybrana.pk %}">Wprowadź stany (inwentaryzacja zerowa)</a></p>
-    {% endif %}
+    <p class="wiersz">
+        {% if moze_wprowadzac %}<a class="przycisk" href="{% url 'inwentaryzacja_zerowa' wybrana.pk %}">Wprowadź stany (inwentaryzacja zerowa)</a>{% endif %}
+        <a class="przycisk drugi" href="{% url 'historia' %}?lokalizacja={{ wybrana.pk }}">Historia zmian</a>
+    </p>
     {% if liczba_ponizej %}
         <p class="ostrzezenie">Poniżej minimum: {{ liczba_ponizej }} {% if liczba_ponizej == 1 %}produkt{% elif liczba_ponizej < 5 %}produkty{% else %}produktów{% endif %}. Są wyróżnione na liście.
         {% if wybrana.typ == "perfumeria" %}<a href="{% url 'do_zamowienia' %}?lokalizacja={{ wybrana.pk }}">Lista do zamówienia z magazynu</a>{% endif %}</p>

@@ -201,3 +201,41 @@ class InwentaryzacjaZerowaTest(TestCase):
         self.client.force_login(admin)
         self.assertEqual(self.client.get(reverse("admin:magazyn_ruchmagazynowy_changelist")).status_code, 200)
         self.assertEqual(self.client.get(reverse("admin:magazyn_ruchmagazynowy_add")).status_code, 403)
+
+
+class HistoriaZmianTest(TestCase):
+    """US22: historia zmian stanów z filtrami."""
+
+    def setUp(self):
+        from .uslugi import ustaw_stan
+        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
+        self.gdansk = Lokalizacja.objects.get(nazwa="Perfumeria Gdańsk")
+        self.anna = Uzytkownik.objects.create_user("anna", password="x", first_name="Anna")
+        Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True, inwentaryzacja=True)
+        self.marek = Uzytkownik.objects.create_user("marek", password="x", rola=Uzytkownik.Rola.MAGAZYNIER)
+        self.bergamotka = Skladnik.objects.get(nazwa="Bergamotka")
+        self.butelka = Akcesorium.objects.get(nazwa="Butelka 50 ml")
+        ustaw_stan(Stan.objects.get(lokalizacja=self.krakow, skladnik=self.bergamotka), 120, self.anna, "Liczenie półki")
+        ustaw_stan(Stan.objects.get(lokalizacja=self.krakow, akcesorium=self.butelka), 15, self.anna)
+        ustaw_stan(Stan.objects.get(lokalizacja=self.gdansk, akcesorium=self.butelka), 99, self.marek, "Gdańsk")
+
+    def test_perfumiarz_widzi_historie_swojej_perfumerii(self):
+        self.client.force_login(self.anna)
+        odp = self.client.get(reverse("historia"))
+        self.assertContains(odp, "Znaleziono zmian: 2.")
+        self.assertContains(odp, "+120 ml")
+        self.assertContains(odp, "Liczenie półki")
+        self.assertNotContains(odp, "+99 szt")  # Gdańsk nie jest jej perfumerią
+        self.assertContains(self.client.get(reverse("historia") + f"?lokalizacja={self.gdansk.pk}"), "Brak zmian")
+
+    def test_filtr_po_produkcie_rodzaju_i_dacie(self):
+        self.client.force_login(self.marek)
+        odp = self.client.get(reverse("historia") + f"?produkt=a{self.butelka.pk}")
+        self.assertContains(odp, "Znaleziono zmian: 2.")
+        self.assertContains(odp, f'value="a{self.butelka.pk}" selected')
+        self.assertContains(self.client.get(reverse("historia") + "?rodzaj=wysylka"), "Brak zmian")
+        self.assertContains(self.client.get(reverse("historia") + "?od=2000-01-01&do=2000-01-02"), "Brak zmian")
+        odp = self.client.get(reverse("historia") + "?od=2000-01-01")
+        self.assertContains(odp, "Znaleziono zmian: 3.")
+        self.assertContains(self.client.get(reverse("historia") + "?od=zle"), "Nieprawidłowa data.")
