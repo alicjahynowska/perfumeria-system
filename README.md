@@ -6,6 +6,25 @@ System łączący bazę receptur perfum ze stanami magazynowymi sieci perfumerii
 
 Dokumentacja: [diagram ERD](docs/ERD.md), [diagramy UML](docs/UML.md).
 
+## Co potrafi system
+
+| Obszar | Funkcje |
+|---|---|
+| Receptury | zapis receptury klienta (ml i krople), wyszukiwanie po kliencie, telefonie i nazwie zapachu, przeliczenie na 30, 50 i 100 ml (mnożnik) |
+| Wykonanie perfum | podgląd zużycia, automatyczne odjęcie olejków, alkoholu i akcesoriów z zestawu, ostrzeżenia o niskim stanie |
+| Stany | stany każdej perfumerii i magazynu, lista do zamówienia, inwentaryzacja zerowa, korekta pojedynczego produktu, historia zmian z filtrami |
+| Dostawy | zgłoszenie zapotrzebowania, wysyłka z magazynu (piersiówki, baniaki), dostawy w drodze, przyjęcie jednym kliknięciem albo ze stratami, rozbieżności w magazynie |
+| Konta | logowanie, role, przypisania perfumiarzy do perfumerii |
+
+### Role
+
+| Rola | Co widzi i robi |
+|---|---|
+| Perfumiarz | receptury całej sieci, wykonania i stany w swoich perfumeriach, przyjmowanie dostaw |
+| Perfumiarz z inwentaryzacją | dodatkowo inwentaryzacja, korekty stanów i zgłoszenia do magazynu w głównej perfumerii |
+| Magazynier | stany magazynu i wgląd w stany perfumerii, zgłoszenia, wysyłki, straty w dostawach |
+| Administrator | wszystko, w tym panel `/admin/` (konta, przypisania, stany minimalne, zestawy akcesoriów) |
+
 ## Technologie
 - Python 3.13, Django 5.2 (LTS)
 - PostgreSQL 17
@@ -82,8 +101,9 @@ Hasła i klucze nie są zapisywane w kodzie.
 |---|---|
 | `config/` | ustawienia i adresy URL projektu |
 | `konta/` | użytkownicy, role, lokalizacje i przypisania do perfumerii, logowanie |
-| `magazyn/` | składniki, akcesoria, pojemności, zestawy akcesoriów, stany i dane startowe |
-| `receptury/` | klienci, receptury, składniki receptur (ml i krople), suma i mnożnik, wyszukiwanie |
-| `core/` | strona startowa, strona magazynu, adres `/health/` |
+| `magazyn/` | składniki, akcesoria, pojemności, zestawy akcesoriów, stany, ruchy magazynowe (historia), korekty i dane startowe |
+| `receptury/` | klienci, receptury, składniki receptur (ml i krople), suma i mnożnik, wyszukiwanie, wykonanie perfum |
+| `dostawy/` | zgłoszenia, wysyłki z magazynu, przyjęcia w perfumeriach, straty, panel magazynu |
+| `core/` | strona startowa, adres `/health/` |
 | `templates/` | wspólny szablon stron |
 | `docs/` | dokumentacja projektu |

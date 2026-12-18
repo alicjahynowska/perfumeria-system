@@ -24,5 +24,5 @@
 {% else %}
 <p>Brak zmian tego produktu.</p>
 {% endif %}
-<p><a href="{% url 'stany' %}?lokalizacja={{ stan.lokalizacja_id }}">Wróć do stanów</a></p>
+<p><a href="{% url 'historia' %}?lokalizacja={{ stan.lokalizacja_id }}&amp;produkt={% if stan.skladnik_id %}s{{ stan.skladnik_id }}{% else %}a{{ stan.akcesorium_id }}{% endif %}">Pełna historia tego produktu</a> · <a href="{% url 'stany' %}?lokalizacja={{ stan.lokalizacja_id }}">Wróć do stanów</a></p>
 {% endblock %}

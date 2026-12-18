@@ -1,15 +1,17 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.dateparse import parse_date
 
 from konta.models import Lokalizacja
 
-from .models import RuchMagazynowy, Stan, _liczba
+from .models import Akcesorium, RuchMagazynowy, Skladnik, Stan, _liczba
 from .uslugi import ustaw_stan
 
 
@@ -172,4 +174,51 @@ def korekta(request, stan_id):
         r.zmiana_tekst = ("+" if r.zmiana_ilosci > 0 else "") + stan.formatuj(r.zmiana_ilosci)
     return render(request, "magazyn/korekta.html", {
         "stan": stan, "wartosc": wartosc, "notatka": notatka, "blad": blad, "ruchy": ruchy,
+    })
+
+
+def _z_kluczem(obiekt, prefiks):
+    obiekt.klucz = f"{prefiks}{obiekt.pk}"
+    return obiekt
+
+
+def historia(request):
+    """US22: historia zmian stanów (kto, kiedy, co), z filtrami po lokalizacji, produkcie, rodzaju i dacie."""
+    lokalizacje = list(dostepne_lokalizacje(request.user))
+    ruchy = (
+        RuchMagazynowy.objects.filter(lokalizacja__in=lokalizacje)
+        .select_related("lokalizacja", "skladnik", "akcesorium", "uzytkownik", "wykonanie", "dostawa")
+    )
+    f = {k: request.GET.get(k, "").strip() for k in ("lokalizacja", "produkt", "rodzaj", "od", "do")}
+    if f["lokalizacja"]:
+        ruchy = ruchy.filter(lokalizacja_id=f["lokalizacja"]) if f["lokalizacja"].isdigit() else ruchy.none()
+    if f["produkt"][:1] in ("s", "a") and f["produkt"][1:].isdigit():
+        pole = "skladnik_id" if f["produkt"][0] == "s" else "akcesorium_id"
+        ruchy = ruchy.filter(**{pole: int(f["produkt"][1:])})
+    if f["rodzaj"] in RuchMagazynowy.Rodzaj.values:
+        ruchy = ruchy.filter(rodzaj=f["rodzaj"])
+    bledy = []
+    for klucz, warunek in (("od", "data__date__gte"), ("do", "data__date__lte")):
+        if f[klucz]:
+            data = parse_date(f[klucz]) if len(f[klucz]) == 10 else None
+            if data is None:
+                bledy.append("Nieprawidłowa data.")
+            else:
+                ruchy = ruchy.filter(**{warunek: data})
+
+    strona = Paginator(ruchy, 50).get_page(request.GET.get("strona"))
+    for r in strona:
+        wzor = Stan(lokalizacja=r.lokalizacja, skladnik=r.skladnik, akcesorium=r.akcesorium)
+        r.zmiana_tekst = ("+" if r.zmiana_ilosci > 0 else "") + wzor.formatuj(r.zmiana_ilosci)
+    parametry = request.GET.copy()
+    parametry.pop("strona", None)
+    return render(request, "magazyn/historia.html", {
+        "lokalizacje": lokalizacje,
+        "skladniki": [_z_kluczem(s, "s") for s in Skladnik.objects.all()],
+        "akcesoria": [_z_kluczem(a, "a") for a in Akcesorium.objects.all()],
+        "rodzaje": RuchMagazynowy.Rodzaj.choices,
+        "f": f,
+        "bledy": bledy,
+        "strona": strona,
+        "parametry": parametry.urlencode(),
     })

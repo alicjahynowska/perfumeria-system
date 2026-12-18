@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Historia zmian stanów{% endblock %}
+{% block content %}
+<h1>Historia zmian stanów</h1>
+<p class="podpowiedz">Każda zmiana stanu zapisuje się automatycznie: wykonanie perfum, wysyłka, przyjęcie dostawy, strata i korekta. Historii nie da się edytować.</p>
+<form method="get" class="karta">
+    <div class="siatka">
+        <div><label for="lokalizacja">Lokalizacja</label>
+            <select name="lokalizacja" id="lokalizacja"><option value="">wszystkie</option>
+            {% for l in lokalizacje %}<option value="{{ l.pk }}" {% if f.lokalizacja == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div><label for="produkt">Produkt</label>
+            <select name="produkt" id="produkt"><option value="">wszystkie</option>
+            <optgroup label="Składniki">{% for s in skladniki %}<option value="s{{ s.pk }}" {% if s.klucz == f.produkt %}selected{% endif %}>{{ s }}</option>{% endfor %}</optgroup>
+            <optgroup label="Akcesoria">{% for a in akcesoria %}<option value="a{{ a.pk }}" {% if a.klucz == f.produkt %}selected{% endif %}>{{ a }}</option>{% endfor %}</optgroup></select></div>
+        <div><label for="rodzaj">Rodzaj zmiany</label>
+            <select name="rodzaj" id="rodzaj"><option value="">wszystkie</option>
+            {% for wartosc, nazwa in rodzaje %}<option value="{{ wartosc }}" {% if f.rodzaj == wartosc %}selected{% endif %}>{{ nazwa }}</option>{% endfor %}</select></div>
+        <div><label for="od">Od dnia</label><input type="date" name="od" id="od" value="{{ f.od }}"></div>
+        <div><label for="do">Do dnia</label><input type="date" name="do" id="do" value="{{ f.do }}"></div>
+    </div>
+    {% for b in bledy %}<p class="blad">{{ b }}</p>{% endfor %}
+    <p class="wiersz"><button type="submit">Pokaż</button> <a href="{% url 'historia' %}">Wyczyść filtry</a></p>
+</form>
+
+{% if strona.object_list %}
+<p>Znaleziono zmian: {{ strona.paginator.count }}.</p>
+<table class="tabela">
+    <thead><tr><th>Kiedy</th><th>Kto</th><th>Gdzie</th><th>Produkt</th><th>Zmiana</th><th>Rodzaj</th><th>Notatka</th></tr></thead>
+    <tbody>
+    {% for r in strona %}
+        <tr>
+            <td>{{ r.data|date:"d.m.Y H:i" }}</td>
+            <td>{{ r.uzytkownik }}</td>
+            <td>{{ r.lokalizacja }}</td>
+            <td>{{ r.produkt }}</td>
+            <td>{{ r.zmiana_tekst }}</td>
+            <td>{% if r.dostawa_id %}<a href="{% url 'dostawa' r.dostawa_id %}">{{ r.get_rodzaj_display }}</a>{% elif r.wykonanie_id and not user.jest_magazynierem %}<a href="{% url 'wykonanie' r.wykonanie_id %}">{{ r.get_rodzaj_display }}</a>{% else %}{{ r.get_rodzaj_display }}{% endif %}</td>
+            <td>{{ r.notatka }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% if strona.has_other_pages %}
+<p class="wiersz">
+    {% if strona.has_previous %}<a href="?{{ parametry }}&amp;strona={{ strona.previous_page_number }}">← Nowsze</a>{% endif %}
+    <span>Strona {{ strona.number }} z {{ strona.paginator.num_pages }}</span>
+    {% if strona.has_next %}<a href="?{{ parametry }}&amp;strona={{ strona.next_page_number }}">Starsze →</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p>Brak zmian dla wybranych filtrów.</p>
+{% endif %}
+{% endblock %}
