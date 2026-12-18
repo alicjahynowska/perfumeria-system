@@ -1,0 +1,78 @@
+from django import forms
+from django.forms import formset_factory
+
+from konta.models import Lokalizacja
+from magazyn.models import Skladnik
+
+from .models import Klient, PozycjaReceptury, sprawdz_ilosc
+
+
+class KlientForm(forms.ModelForm):
+    class Meta:
+        model = Klient
+        fields = ["imie", "nazwisko", "telefon", "zgoda_rodo", "data_zgody"]
+        widgets = {"data_zgody": forms.DateInput(attrs={"type": "date"})}
+
+
+def perfumerie_uzytkownika(uzytkownik):
+    perfumerie = Lokalizacja.objects.filter(typ=Lokalizacja.Typ.PERFUMERIA)
+    if uzytkownik.jest_administratorem:
+        return perfumerie
+    return perfumerie.filter(przypisania__uzytkownik=uzytkownik).order_by("-przypisania__glowna", "nazwa")
+
+
+class RecepturaForm(forms.Form):
+    nazwa_zapachu = forms.CharField(label="Nazwa zapachu", max_length=150, required=False)
+    lokalizacja = forms.ModelChoiceField(label="Perfumeria", queryset=Lokalizacja.objects.none(), empty_label=None)
+
+    def __init__(self, *args, uzytkownik, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["lokalizacja"].queryset = perfumerie_uzytkownika(uzytkownik)
+        glowna = uzytkownik.glowna_perfumeria
+        if glowna and not self.is_bound:
+            self.initial.setdefault("lokalizacja", glowna.pk)
+
+
+class PozycjaForm(forms.Form):
+    skladnik = forms.ModelChoiceField(label="Składnik", queryset=Skladnik.objects.filter(aktywny=True), required=False)
+    ilosc = forms.DecimalField(label="Ilość", max_digits=8, decimal_places=2, required=False, localize=True,
+                               widget=forms.TextInput(attrs={"inputmode": "decimal", "size": 6}))
+    jednostka = forms.ChoiceField(label="Jednostka", choices=PozycjaReceptury.Jednostka.choices, initial="ml")
+
+    def clean(self):
+        dane = super().clean()
+        skladnik, ilosc = dane.get("skladnik"), dane.get("ilosc")
+        if skladnik is None and ilosc is None:
+            return dane  # pusty wiersz
+        if skladnik is None:
+            self.add_error("skladnik", "Wybierz składnik.")
+        if ilosc is None:
+            self.add_error("ilosc", "Podaj ilość.")
+        else:
+            try:
+                sprawdz_ilosc(ilosc, dane.get("jednostka"))
+            except forms.ValidationError as e:
+                for pole, bledy in e.message_dict.items():
+                    for b in bledy:
+                        self.add_error(pole, b)
+        return dane
+
+
+class BazowyPozycjeFormSet(forms.BaseFormSet):
+    def clean(self):
+        if any(self.errors):
+            return
+        wypelnione = [f.cleaned_data for f in self.forms if f.cleaned_data.get("skladnik")]
+        if not wypelnione:
+            raise forms.ValidationError("Receptura musi mieć co najmniej jeden składnik.")
+        skladniki = [d["skladnik"].pk for d in wypelnione]
+        if len(skladniki) != len(set(skladniki)):
+            raise forms.ValidationError("Każdy składnik może wystąpić w recepturze tylko raz.")
+
+
+PozycjeFormSet = formset_factory(PozycjaForm, formset=BazowyPozycjeFormSet, extra=12)
+
+
+class WyszukiwanieForm(forms.Form):
+    q = forms.CharField(label="Szukaj", required=False,
+                        widget=forms.TextInput(attrs={"placeholder": "imię, nazwisko, telefon albo nazwa zapachu"}))
