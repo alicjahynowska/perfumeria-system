@@ -70,11 +70,24 @@ class DaneStartoweTest(TestCase):
         self.assertEqual(Stan.objects.count(), liczba_stanow)
 
 
+class ZmianaNazwLokalizacjiTest(TestCase):
+    def test_stara_przykladowa_nazwa_zmienia_sie_na_prawdziwa_z_zachowaniem_stanow(self):
+        stara = Lokalizacja.objects.create(nazwa="Perfumeria Kraków")
+        bergamotka = Skladnik.objects.create(nazwa="Bergamotka", czesci_alkoholu=4)
+        Stan.objects.create(lokalizacja=stara, skladnik=bergamotka, ilosc=123)
+        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        stara.refresh_from_db()
+        self.assertEqual(stara.nazwa, "Kraków, Józefa 12")
+        self.assertEqual(Stan.objects.get(lokalizacja=stara, skladnik=bergamotka).ilosc, 123)
+        self.assertFalse(Lokalizacja.objects.filter(nazwa__startswith="Perfumeria ").exists())
+        self.assertEqual(Lokalizacja.objects.count(), 11)
+
+
 class WidokStanowTest(TestCase):
     def setUp(self):
         call_command("wczytaj_dane_startowe", stdout=StringIO())
-        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
-        self.gdansk = Lokalizacja.objects.get(nazwa="Perfumeria Gdańsk")
+        self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
+        self.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True)
         self.marek = Uzytkownik.objects.create_user("marek", password="x", rola=Uzytkownik.Rola.MAGAZYNIER)
@@ -115,8 +128,8 @@ class InwentaryzacjaZerowaTest(TestCase):
         from .models import RuchMagazynowy
         self.Ruch = RuchMagazynowy
         call_command("wczytaj_dane_startowe", stdout=StringIO())
-        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
-        self.gdansk = Lokalizacja.objects.get(nazwa="Perfumeria Gdańsk")
+        self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
+        self.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         self.magazyn = Lokalizacja.objects.get(typ="magazyn")
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True, inwentaryzacja=True)
@@ -209,8 +222,8 @@ class HistoriaZmianTest(TestCase):
     def setUp(self):
         from .uslugi import ustaw_stan
         call_command("wczytaj_dane_startowe", stdout=StringIO())
-        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
-        self.gdansk = Lokalizacja.objects.get(nazwa="Perfumeria Gdańsk")
+        self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
+        self.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         self.anna = Uzytkownik.objects.create_user("anna", password="x", first_name="Anna")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True, inwentaryzacja=True)
         self.marek = Uzytkownik.objects.create_user("marek", password="x", rola=Uzytkownik.Rola.MAGAZYNIER)

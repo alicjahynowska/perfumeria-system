@@ -55,7 +55,7 @@ class ZasadyRecepturTest(TestCase):
 class WidokiRecepturTest(TestCase):
     def setUp(self):
         call_command("wczytaj_dane_startowe", stdout=StringIO())
-        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
+        self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True)
         self.bergamotka = Skladnik.objects.get(nazwa="Bergamotka")
@@ -114,7 +114,7 @@ class WidokiRecepturTest(TestCase):
 
     def test_receptury_widoczne_w_calej_sieci(self):
         self.client.post(reverse("receptura_nowa"), self.dane([(self.bergamotka, "10", "ml")]))
-        gdansk = Lokalizacja.objects.get(nazwa="Perfumeria Gdańsk")
+        gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         jan = Uzytkownik.objects.create_user("jan", password="x")
         Przypisanie.objects.create(uzytkownik=jan, lokalizacja=gdansk, glowna=True)
         self.client.force_login(jan)
@@ -136,7 +136,7 @@ class WykonanieTest(TestCase):
         from magazyn.models import Pojemnosc, Stan
         self.Stan = Stan
         call_command("wczytaj_dane_startowe", stdout=StringIO())
-        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
+        self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True)
         self.p50 = Pojemnosc.objects.get(ml=50, typ="butelka")

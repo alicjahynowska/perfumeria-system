@@ -1,17 +1,17 @@
 {
-  "_opis": "Dane startowe. PRZYKŁADOWE nazwy perfumerii i składników: do podmiany na prawdziwe listy z firmy.",
+  "_opis": "Dane startowe. Perfumerie: prawdziwe lokalizacje sieci (pole poprzednia_nazwa pozwala zmienić nazwę wcześniej wczytanej lokalizacji bez utraty jej stanów). Składniki i akcesoria: PRZYKŁADOWE, do podmiany.",
   "lokalizacje": [
-    {"nazwa": "Magazyn główny, Warszawa", "typ": "magazyn"},
-    {"nazwa": "Perfumeria Warszawa", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Kraków", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Gdańsk", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Wrocław", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Poznań", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Łódź", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Katowice", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Lublin", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Szczecin", "typ": "perfumeria"},
-    {"nazwa": "Perfumeria Białystok", "typ": "perfumeria"}
+    {"nazwa": "Magazyn główny", "typ": "magazyn", "poprzednia_nazwa": "Magazyn główny, Warszawa"},
+    {"nazwa": "Gdańsk, Świętego Ducha 21/23", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Gdańsk"},
+    {"nazwa": "Gdynia, C.H. Klif", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Białystok"},
+    {"nazwa": "Kraków, Józefa 12", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Kraków"},
+    {"nazwa": "Kraków, Plac Szczepański 7", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Katowice"},
+    {"nazwa": "Poznań, Półwiejska 37", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Poznań"},
+    {"nazwa": "Warszawa, Mokotowska 28", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Lublin"},
+    {"nazwa": "Warszawa, Mokotowska 61", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Warszawa"},
+    {"nazwa": "Warszawa, Puławska 48", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Łódź"},
+    {"nazwa": "Warszawa, Westfield Mokotów", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Szczecin"},
+    {"nazwa": "Wrocław, Zygmunta Krasińskiego 25", "typ": "perfumeria", "poprzednia_nazwa": "Perfumeria Wrocław"}
   ],
   "skladniki": [
     {"nazwa": "Alkohol", "jest_alkoholem": true, "baniak_ml": 5000},

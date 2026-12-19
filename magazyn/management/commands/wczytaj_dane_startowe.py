@@ -21,6 +21,10 @@ class Command(BaseCommand):
         dane = json.loads(Path(opcje["plik"]).read_text(encoding="utf-8"))
 
         for l in dane["lokalizacje"]:
+            # Zmiana nazwy: lokalizacja wczytana wcześniej pod starą nazwą zachowuje stany, przypisania i historię.
+            stara = l.get("poprzednia_nazwa")
+            if stara and not Lokalizacja.objects.filter(nazwa=l["nazwa"]).exists():
+                Lokalizacja.objects.filter(nazwa=stara).update(nazwa=l["nazwa"])
             Lokalizacja.objects.update_or_create(nazwa=l["nazwa"], defaults={"typ": l["typ"]})
         for s in dane["skladniki"]:
             Skladnik.objects.update_or_create(nazwa=s["nazwa"], defaults={k: v for k, v in s.items() if k != "nazwa"})

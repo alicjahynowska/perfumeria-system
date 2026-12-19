@@ -17,8 +17,8 @@ class DostawyTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command("wczytaj_dane_startowe", stdout=StringIO())
-        cls.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
-        cls.gdansk = Lokalizacja.objects.get(nazwa="Perfumeria Gdańsk")
+        cls.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
+        cls.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         cls.magazyn = Lokalizacja.objects.get(typ=Lokalizacja.Typ.MAGAZYN)
         cls.anna = Uzytkownik.objects.create_user("anna", password="x")  # inwentaryzacja w Krakowie
         Przypisanie.objects.create(uzytkownik=cls.anna, lokalizacja=cls.krakow, glowna=True, inwentaryzacja=True)
@@ -238,7 +238,7 @@ class KorektaStanuTest(TestCase):
 
     def setUp(self):
         call_command("wczytaj_dane_startowe", stdout=StringIO())
-        self.krakow = Lokalizacja.objects.get(nazwa="Perfumeria Kraków")
+        self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.magazyn = Lokalizacja.objects.get(typ=Lokalizacja.Typ.MAGAZYN)
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True, inwentaryzacja=True)
