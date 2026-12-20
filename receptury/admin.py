@@ -11,10 +11,13 @@ class PozycjaInline(admin.TabularInline):
 @admin.register(Receptura)
 class RecepturaAdmin(admin.ModelAdmin):
     list_display = ("__str__", "suma_ml", "lokalizacja", "utworzona_przez", "data_utworzenia")
-    list_filter = ("lokalizacja",)
+    list_filter = ("lokalizacja", "usunieta")
     search_fields = ("nazwa_zapachu", "klient__imie", "klient__nazwisko", "klient__telefon")
     inlines = [PozycjaInline]
-    readonly_fields = ("suma_ml",)
+    readonly_fields = ("suma_ml", "usunieta", "usunieta_przez")
+
+    def get_queryset(self, request):
+        return Receptura.wszystkie.all()  # w panelu administratora widać też receptury usunięte z listy
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

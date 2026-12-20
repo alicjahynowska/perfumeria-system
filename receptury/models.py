@@ -42,6 +42,13 @@ class Klient(models.Model):
         return " ".join(x for x in [self.imie, self.nazwisko] if x)
 
 
+class AktywneReceptury(models.Manager):
+    """Domyślnie pomija receptury usunięte z listy (zostają w bazie, bo mają wykonania w historii stanów)."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(usunieta__isnull=True)
+
+
 class Receptura(models.Model):
     """Receptura bazowa, około 10 ml mieszanki."""
 
@@ -51,6 +58,13 @@ class Receptura(models.Model):
     lokalizacja = models.ForeignKey(Lokalizacja, on_delete=models.PROTECT, related_name="receptury", verbose_name="powstała w")
     utworzona_przez = models.ForeignKey(Uzytkownik, on_delete=models.PROTECT, related_name="receptury")
     data_utworzenia = models.DateTimeField(auto_now_add=True)
+    usunieta = models.DateTimeField("usunięta", null=True, blank=True)
+    usunieta_przez = models.ForeignKey(
+        Uzytkownik, on_delete=models.PROTECT, null=True, blank=True, related_name="+", verbose_name="usunięta przez"
+    )
+
+    objects = AktywneReceptury()
+    wszystkie = models.Manager()
 
     class Meta:
         verbose_name = "receptura"

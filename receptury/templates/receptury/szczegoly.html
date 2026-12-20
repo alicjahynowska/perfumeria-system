@@ -11,6 +11,18 @@
     <a class="przycisk" href="{% url 'wykonaj' receptura.pk %}">Wykonaj perfumy</a>
     <a class="przycisk drugi" href="{% url 'receptura_nowa' %}?klient={{ receptura.klient.pk }}">+ Nowa receptura dla tego klienta</a>
 </p>
+<details class="karta">
+    <summary>Usuń recepturę</summary>
+    <form method="post" action="{% url 'receptura_usun' receptura.pk %}">
+        {% csrf_token %}
+        {% if wykonania %}
+            <p>Z tej receptury robiono już perfumy, więc zniknie tylko z listy i wyszukiwania. Historia wykonań i stanów zostanie.</p>
+        {% else %}
+            <p>Receptura nie ma wykonań, więc zostanie usunięta całkowicie. Tego nie da się cofnąć.</p>
+        {% endif %}
+        <button type="submit" class="drugi" style="color:#a40000;border-color:#a40000">Tak, usuń recepturę</button>
+    </form>
+</details>
 <h2>Składniki i przeliczenie na pojemności</h2>
 <table class="tabela">
     <thead><tr><th>Składnik</th><th>Receptura bazowa</th>{% for x in przeliczenia %}<th>{{ x.pojemnosc.ml }} ml (× {{ x.mnoznik }})</th>{% endfor %}</tr></thead>
