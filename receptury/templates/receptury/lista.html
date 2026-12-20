@@ -2,16 +2,32 @@
 {% block title %}Receptury{% endblock %}
 {% block content %}
 <h1>Receptury</h1>
-<form method="get" class="karta wiersz">
-    <input type="text" name="q" value="{{ q }}" placeholder="imię, nazwisko, telefon albo nazwa zapachu" aria-label="Szukaj" autofocus>
-    <button type="submit">Szukaj</button>
-    <a class="przycisk" href="{% url 'receptura_nowa' %}">+ Nowa receptura</a>
+<form method="get" class="karta">
+    <div class="wiersz">
+        <input type="text" name="q" value="{{ q }}" placeholder="imię, nazwisko, telefon albo nazwa zapachu" aria-label="Szukaj" autofocus>
+        <button type="submit">Szukaj</button>
+        <a class="przycisk" href="{% url 'receptura_nowa' %}">+ Nowa receptura</a>
+    </div>
+    <details {% if filtry_aktywne or form.errors %}open{% endif %} style="margin-top:1rem">
+        <summary><strong>Filtry</strong> <span class="podpowiedz">(łączą się z polem szukania: pokazane są receptury spełniające wszystkie warunki)</span></summary>
+        <div class="siatka">
+            <div><label for="{{ form.perfumeria.id_for_label }}">Perfumeria (w której powstała receptura)</label>{{ form.perfumeria }}</div>
+            <div><label for="{{ form.od.id_for_label }}">{{ form.od.label }}</label>{{ form.od }}</div>
+            <div><label for="{{ form.do.id_for_label }}">{{ form.do.label }}</label>{{ form.do }}</div>
+        </div>
+        <label for="{{ form.skladniki.id_for_label }}">{{ form.skladniki.label }}</label>
+        {{ form.skladniki }}
+        <p class="podpowiedz">Przytrzymaj Ctrl (na Macu Cmd), żeby zaznaczyć kilka składników.</p>
+        {% if form.errors %}<p class="blad">{% for e in form.non_field_errors %}{{ e }} {% endfor %}{% for f in form %}{% for e in f.errors %}{{ f.label }}: {{ e }} {% endfor %}{% endfor %}</p>{% endif %}
+        <p class="wiersz"><button type="submit">Zastosuj filtry</button> <a href="{% url 'receptury' %}">Wyczyść wszystko</a></p>
+    </details>
 </form>
-{% if receptury %}
+{% if strona.object_list %}
+<p>Znaleziono receptur: {{ strona.paginator.count }}.</p>
 <table class="tabela">
     <thead><tr><th>Klient</th><th>Telefon</th><th>Nazwa zapachu</th><th>Pojemność</th><th>Suma</th><th>Perfumeria</th><th>Data</th></tr></thead>
     <tbody>
-    {% for r in receptury %}
+    {% for r in strona %}
         <tr>
             <td><a href="{% url 'receptura' r.pk %}">{{ r.klient }}</a></td>
             <td>{{ r.klient.telefon|default:"–" }}</td>
@@ -24,8 +40,15 @@
     {% endfor %}
     </tbody>
 </table>
-{% elif q %}
-<p>Nie znaleziono receptur dla „{{ q }}”.</p>
+{% if strona.has_other_pages %}
+<p class="wiersz">
+    {% if strona.has_previous %}<a href="?{{ parametry }}&amp;strona={{ strona.previous_page_number }}">← Poprzednia</a>{% endif %}
+    <span>Strona {{ strona.number }} z {{ strona.paginator.num_pages }}</span>
+    {% if strona.has_next %}<a href="?{{ parametry }}&amp;strona={{ strona.next_page_number }}">Następna →</a>{% endif %}
+</p>
+{% endif %}
+{% elif q or filtry_aktywne %}
+<p>Nie znaleziono receptur dla wybranych warunków.</p>
 {% else %}
 <p>Nie ma jeszcze żadnych receptur.</p>
 {% endif %}

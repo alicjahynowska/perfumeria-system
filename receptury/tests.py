@@ -270,3 +270,78 @@ class UsuwanieRecepturyTest(TestCase):
     def test_usuwanie_tylko_przez_post(self):
         self.assertEqual(self.client.get(reverse("receptura_usun", args=[self.r.pk])).status_code, 405)
         self.assertTrue(Receptura.objects.filter(pk=self.r.pk).exists())
+
+
+class FiltryRecepturTest(TestCase):
+    """Pole szukania i filtry nakładają się na siebie (warunek I, nie LUB)."""
+
+    def setUp(self):
+        from datetime import datetime, timezone as tz
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
+        self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
+        self.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
+        self.anna = Uzytkownik.objects.create_user("anna", password="x")
+        Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True)
+        self.berg = Skladnik.objects.get(nazwa="Bergamotka")
+        self.wan = Skladnik.objects.get(nazwa="Wanilia")
+
+        def receptura(imie, zapach, lok, skladniki, data):
+            klient = Klient.objects.create(imie=imie, pierwsza_lokalizacja=lok)
+            r = Receptura.objects.create(klient=klient, nazwa_zapachu=zapach, lokalizacja=lok, utworzona_przez=self.anna)
+            for s in skladniki:
+                PozycjaReceptury.objects.create(receptura=r, skladnik=s, ilosc=Decimal("2"), jednostka=ML)
+            r.przelicz_sume()
+            Receptura.objects.filter(pk=r.pk).update(data_utworzenia=datetime(*data, 12, tzinfo=tz.utc))
+            return r
+
+        self.ewa_gd = receptura("Ewa", "Morze", self.gdansk, [self.berg, self.wan], (2026, 3, 10))
+        self.ewa_kr = receptura("Ewa", "Las", self.krakow, [self.wan], (2026, 5, 1))
+        self.jan_gd = receptura("Jan", "Wiatr", self.gdansk, [self.berg], (2026, 5, 20))
+        self.client.force_login(self.anna)
+
+    def zapachy(self, **parametry):
+        odp = self.client.get(reverse("receptury"), parametry)
+        self.assertEqual(odp.status_code, 200)
+        return {r.nazwa_zapachu for r in odp.context["strona"]}
+
+    def test_bez_filtrow_wszystkie(self):
+        self.assertEqual(self.zapachy(), {"Morze", "Las", "Wiatr"})
+
+    def test_perfumeria_i_skladnik_razem(self):
+        self.assertEqual(self.zapachy(perfumeria=self.gdansk.pk), {"Morze", "Wiatr"})
+        self.assertEqual(self.zapachy(skladniki=self.wan.pk), {"Morze", "Las"})
+        self.assertEqual(self.zapachy(perfumeria=self.gdansk.pk, skladniki=self.wan.pk), {"Morze"})  # wspólne cechy
+
+    def test_kilka_skladnikow_oznacza_wszystkie_naraz(self):
+        self.assertEqual(self.zapachy(skladniki=[self.berg.pk, self.wan.pk]), {"Morze"})
+
+    def test_filtry_nakladaja_sie_na_pole_szukania(self):
+        self.assertEqual(self.zapachy(q="Ewa"), {"Morze", "Las"})
+        self.assertEqual(self.zapachy(q="Ewa", perfumeria=self.krakow.pk), {"Las"})
+        self.assertEqual(self.zapachy(q="Jan", skladniki=self.wan.pk), set())
+        self.assertEqual(self.zapachy(q="Ewa", perfumeria=self.gdansk.pk, skladniki=self.wan.pk, od="2026-03-01", do="2026-03-31"), {"Morze"})
+
+    def test_data_utworzenia(self):
+        self.assertEqual(self.zapachy(od="2026-05-01"), {"Las", "Wiatr"})
+        self.assertEqual(self.zapachy(do="2026-05-01"), {"Morze", "Las"})
+        self.assertEqual(self.zapachy(od="2026-05-02", do="2026-05-31"), {"Wiatr"})
+
+    def test_jedyna_data_to_data_receptury(self):
+        odp = self.client.get(reverse("receptury"))
+        self.assertNotContains(odp, "Ostatnie wykonanie")
+        self.assertNotContains(odp, "Data dotyczy")
+        self.assertContains(odp, "<th>Data</th>")
+
+    def test_bledny_zakres_dat(self):
+        odp = self.client.get(reverse("receptury"), {"od": "2026-06-01", "do": "2026-05-01"})
+        self.assertContains(odp, "nie może być późniejsza")
+        self.assertNotContains(odp, "Znaleziono receptur")
+
+    def test_strony_po_50(self):
+        for i in range(55):
+            klient = Klient.objects.create(imie=f"K{i}", pierwsza_lokalizacja=self.krakow)
+            Receptura.objects.create(klient=klient, lokalizacja=self.krakow, utworzona_przez=self.anna)
+        odp = self.client.get(reverse("receptury"))
+        self.assertContains(odp, "Znaleziono receptur: 58.")
+        self.assertEqual(len(odp.context["strona"]), 50)
+        self.assertEqual(len(self.client.get(reverse("receptury"), {"strona": 2}).context["strona"]), 8)
