@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Q
+from django.core.paginator import Paginator
+from django.db.models import Max, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -20,20 +21,47 @@ PERFUMIARZ = Uzytkownik.Rola.PERFUMIARZ
 
 @wymaga_roli(PERFUMIARZ)
 def lista(request):
+    """Lista receptur: pole szukania i filtry nakładają się na siebie (każdy wypełniony warunek musi być spełniony)."""
     form = WyszukiwanieForm(request.GET or None)
     receptury = Receptura.objects.select_related("klient", "lokalizacja").prefetch_related("wykonania__pojemnosc")
-    q = ""
-    if form.is_valid():
-        q = form.cleaned_data["q"].strip()
-    if q:
-        warunek = Q()
-        for slowo in q.split():
-            warunek &= (
-                Q(klient__imie__icontains=slowo) | Q(klient__nazwisko__icontains=slowo)
-                | Q(klient__telefon__icontains=slowo.replace(" ", "")) | Q(nazwa_zapachu__icontains=slowo)
-            )
-        receptury = receptury.filter(warunek)
-    return render(request, "receptury/lista.html", {"form": form, "q": q, "receptury": receptury[:50]})
+    dane = form.cleaned_data if form.is_valid() else {}
+    if form.is_bound and not form.is_valid():
+        receptury = receptury.none()  # błędne filtry: pokazujemy komunikat, a nie wszystkie receptury
+    q = (dane.get("q") or "").strip()
+    for slowo in q.split():
+        receptury = receptury.filter(
+            Q(klient__imie__icontains=slowo) | Q(klient__nazwisko__icontains=slowo)
+            | Q(klient__telefon__icontains=slowo.replace(" ", "")) | Q(nazwa_zapachu__icontains=slowo)
+        )
+    if dane.get("perfumeria"):
+        receptury = receptury.filter(lokalizacja=dane["perfumeria"])
+    for skladnik in dane.get("skladniki") or []:
+        receptury = receptury.filter(pozycje__skladnik=skladnik)  # osobny filtr na każdy składnik: muszą być wszystkie
+    pole_daty = "wykonania__data" if dane.get("data_dotyczy") == WyszukiwanieForm.DATA_WYKONANIA else "data_utworzenia"
+    if dane.get("od"):
+        receptury = receptury.filter(**{f"{pole_daty}__date__gte": dane["od"]})
+    if dane.get("do"):
+        receptury = receptury.filter(**{f"{pole_daty}__date__lte": dane["do"]})
+    receptury = receptury.annotate(ostatnie_wykonanie=Max("wykonania__data")).distinct()
+    if pole_daty == "wykonania__data" and (dane.get("od") or dane.get("do")):
+        # Filtr po dacie wykonania zawęża też „ostatnie wykonanie” do wybranego okresu, więc data w tabeli zgadza się z filtrem.
+        warunki = {}
+        if dane.get("od"):
+            warunki["wykonania__data__date__gte"] = dane["od"]
+        if dane.get("do"):
+            warunki["wykonania__data__date__lte"] = dane["do"]
+        receptury = Receptura.objects.filter(pk__in=receptury.values("pk")).select_related("klient", "lokalizacja") \
+            .prefetch_related("wykonania__pojemnosc") \
+            .annotate(ostatnie_wykonanie=Max("wykonania__data", filter=Q(**warunki)))
+    receptury = receptury.order_by("-data_utworzenia", "-pk")
+
+    strona = Paginator(receptury, 50).get_page(request.GET.get("strona"))
+    parametry = request.GET.copy()
+    parametry.pop("strona", None)
+    filtry_aktywne = any(dane.get(k) for k in ("perfumeria", "skladniki", "od", "do"))
+    return render(request, "receptury/lista.html", {
+        "form": form, "q": q, "strona": strona, "parametry": parametry.urlencode(), "filtry_aktywne": filtry_aktywne,
+    })
 
 
 @wymaga_roli(PERFUMIARZ)

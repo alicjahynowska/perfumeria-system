@@ -74,8 +74,33 @@ PozycjeFormSet = formset_factory(PozycjaForm, formset=BazowyPozycjeFormSet, extr
 
 
 class WyszukiwanieForm(forms.Form):
+    """Pole szukania i filtry. Wszystkie wypełnione warunki muszą być spełnione jednocześnie (I)."""
+
+    DATA_UTWORZENIA = "utworzenia"
+    DATA_WYKONANIA = "wykonania"
+
     q = forms.CharField(label="Szukaj", required=False,
                         widget=forms.TextInput(attrs={"placeholder": "imię, nazwisko, telefon albo nazwa zapachu"}))
+    perfumeria = forms.ModelChoiceField(label="Perfumeria", queryset=Lokalizacja.objects.none(), required=False,
+                                        empty_label="wszystkie")
+    skladniki = forms.ModelMultipleChoiceField(label="Składniki (receptura musi zawierać wszystkie zaznaczone)",
+                                               queryset=Skladnik.objects.filter(aktywny=True), required=False,
+                                               widget=forms.SelectMultiple(attrs={"size": 6}))
+    data_dotyczy = forms.ChoiceField(label="Data dotyczy", required=False, initial=DATA_UTWORZENIA,
+                                     choices=[(DATA_UTWORZENIA, "utworzenia receptury"), (DATA_WYKONANIA, "wykonania perfum")])
+    od = forms.DateField(label="Od dnia", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    do = forms.DateField(label="Do dnia", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Filtr perfumerii pokazuje wszystkie perfumerie sieci: receptury są wspólne dla całej sieci.
+        self.fields["perfumeria"].queryset = Lokalizacja.objects.filter(typ=Lokalizacja.Typ.PERFUMERIA)
+
+    def clean(self):
+        dane = super().clean()
+        if dane.get("od") and dane.get("do") and dane["od"] > dane["do"]:
+            raise forms.ValidationError("Data „od” nie może być późniejsza niż „do”.")
+        return dane
 
 
 class WykonanieForm(forms.Form):
