@@ -37,7 +37,6 @@
     {"nazwa": "Aqua di Trevise"},
     {"nazwa": "Arabica"},
     {"nazwa": "Assam"},
-    {"nazwa": "Augeo"},
     {"nazwa": "Australian Sandalwood"},
     {"nazwa": "Awaken"},
     {"nazwa": "Azalea"},
@@ -360,7 +359,6 @@
     {"nazwa": "Sea Water"},
     {"nazwa": "Seaweeds"},
     {"nazwa": "Sesame"},
-    {"nazwa": "Seude"},
     {"nazwa": "Seven"},
     {"nazwa": "Shiso Leaves"},
     {"nazwa": "Sichuan Pepper"},
@@ -436,7 +434,7 @@
     {"nazwa": "Ylang Ylang"},
     {"nazwa": "Yuzu"}
   ],
-  "wycofane_skladniki": ["Bergamotka", "Wanilia", "Róża", "Drzewo sandałowe", "Piżmo"],
+  "wycofane_skladniki": ["Bergamotka", "Wanilia", "Róża", "Drzewo sandałowe", "Piżmo", "Seude", "Augeo"],
   "akcesoria": [
     {"nazwa": "Butelka 30 ml", "rodzaj": "butelka", "pojemnosc_ml": 30},
     {"nazwa": "Butelka 50 ml", "rodzaj": "butelka", "pojemnosc_ml": 50},

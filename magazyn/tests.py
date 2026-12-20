@@ -267,7 +267,7 @@ class PrawdziweSkladnikiTest(TestCase):
         Skladnik.objects.create(nazwa="Wanilia", czesci_alkoholu=9)  # nieużyta
         call_command("wczytaj_dane_startowe", stdout=StringIO())
         nazwy = list(Skladnik.objects.filter(aktywny=True).values_list("nazwa", flat=True))
-        self.assertEqual(len(nazwy), 421)
+        self.assertEqual(len(nazwy), 419)
         self.assertEqual(len({n.lower() for n in nazwy}), len(nazwy))
         for n in ("Boisee", "Boisee x iso", "Boisee x oud", "Iso e Super", "Lilly of the Valley", "Vetiveryle Acetate", "L'ombre Solaire", "Orris & Wood"):
             self.assertIn(n, nazwy)
