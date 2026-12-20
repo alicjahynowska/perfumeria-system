@@ -3,6 +3,8 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from konta.models import Uzytkownik
 from konta.uprawnienia import wymaga_roli
@@ -100,6 +102,24 @@ def szczegoly(request, pk):
         "wykonania": receptura.wykonania.select_related("pojemnosc", "lokalizacja", "uzytkownik")[:20],
         "inne": receptura.klient.receptury.exclude(pk=receptura.pk),
     })
+
+
+@require_POST
+@wymaga_roli(PERFUMIARZ)
+def usun(request, pk):
+    """Receptura bez wykonań jest usuwana całkowicie. Z wykonaniami znika tylko z listy, a historia stanów zostaje."""
+    receptura = get_object_or_404(Receptura.objects.select_related("klient"), pk=pk)
+    nazwa = receptura.nazwa_zapachu or "Receptura bez nazwy"
+    with transaction.atomic():
+        if receptura.wykonania.exists():
+            receptura.usunieta = timezone.now()
+            receptura.usunieta_przez = request.user
+            receptura.save(update_fields=["usunieta", "usunieta_przez"])
+            messages.success(request, f"Usunięto z listy: {nazwa}. Historia wykonań i stanów została zachowana.")
+        else:
+            receptura.delete()
+            messages.success(request, f"Usunięto recepturę: {nazwa}.")
+    return redirect("receptury")
 
 
 @wymaga_roli(PERFUMIARZ)

@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from konta.models import Lokalizacja, Przypisanie, Uzytkownik
-from magazyn.models import Skladnik
+from magazyn.models import RuchMagazynowy, Skladnik
 
 from .models import Klient, PozycjaReceptury, Receptura, Wykonanie, formatuj_ilosc, oblicz_mnoznik, oblicz_sume, sprawdz_ilosc
 
@@ -223,3 +223,50 @@ class WykonanieTest(TestCase):
         from .wykonanie import zapisz_wykonanie
         zapisz_wykonanie(self.r, self.p50, 1, self.krakow, self.anna)
         self.assertContains(self.client.get(reverse("receptury")), "50 ml")
+
+
+class UsuwanieRecepturyTest(TestCase):
+    """Receptura bez wykonań znika całkowicie, z wykonaniami tylko z listy. Mogą to robić perfumiarze i administrator."""
+
+    stan = WykonanieTest.stan
+    ustaw = WykonanieTest.ustaw
+
+    def setUp(self):
+        WykonanieTest.setUp(self)  # te same dane i receptura co w testach wykonania
+
+    def zrob_wykonanie(self):
+        from .wykonanie import zapisz_wykonanie
+        zapisz_wykonanie(self.r, self.p50, 1, self.krakow, self.anna, pierwsze=False)
+
+    def test_bez_wykonan_usuwa_calkowicie(self):
+        pk = self.r.pk
+        odp = self.client.post(reverse("receptura_usun", args=[pk]))
+        self.assertRedirects(odp, reverse("receptury"))
+        self.assertFalse(Receptura.wszystkie.filter(pk=pk).exists())
+        self.assertFalse(PozycjaReceptury.objects.filter(receptura_id=pk).exists())
+        self.assertTrue(Klient.objects.filter(imie="Ewa").exists())
+
+    def test_z_wykonaniami_znika_z_listy_ale_historia_zostaje(self):
+        self.zrob_wykonanie()
+        wykonanie = self.r.wykonania.get()
+        self.assertContains(self.client.get(reverse("receptura", args=[self.r.pk])), "zniknie tylko z listy")
+        self.client.post(reverse("receptura_usun", args=[self.r.pk]))
+        self.r = Receptura.wszystkie.get(pk=self.r.pk)
+        self.assertIsNotNone(self.r.usunieta)
+        self.assertEqual(self.r.usunieta_przez, self.anna)
+        self.assertNotContains(self.client.get(reverse("receptury")), "Test (Ewa)")
+        self.assertEqual(self.client.get(reverse("receptura", args=[self.r.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("wykonaj", args=[self.r.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("wykonanie", args=[wykonanie.pk])).status_code, 200)  # historia stanów działa
+        self.assertTrue(RuchMagazynowy.objects.filter(wykonanie=wykonanie).exists())
+
+    def test_kto_moze_usuwac(self):
+        self.client.force_login(Uzytkownik.objects.create_user("marek", password="x", rola=Uzytkownik.Rola.MAGAZYNIER))
+        self.assertEqual(self.client.post(reverse("receptura_usun", args=[self.r.pk])).status_code, 403)
+        self.client.force_login(Uzytkownik.objects.create_user("admin", password="x", rola=Uzytkownik.Rola.ADMINISTRATOR))
+        self.assertEqual(self.client.post(reverse("receptura_usun", args=[self.r.pk])).status_code, 302)
+        self.assertFalse(Receptura.wszystkie.filter(pk=self.r.pk).exists())
+
+    def test_usuwanie_tylko_przez_post(self):
+        self.assertEqual(self.client.get(reverse("receptura_usun", args=[self.r.pk])).status_code, 405)
+        self.assertTrue(Receptura.objects.filter(pk=self.r.pk).exists())
