@@ -1,5 +1,6 @@
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -11,12 +12,14 @@ from magazyn.models import Akcesorium, RuchMagazynowy, Skladnik, Stan
 from .models import Dostawa, PozycjaDostawy
 
 
+DANE_TESTOWE = str(Path(__file__).resolve().parents[1] / "magazyn" / "dane" / "dane_testowe.json")
+
 class DostawyTest(TestCase):
     """Cały proces: zgłoszenie z perfumerii → wysyłka z magazynu → przyjęcie (ze stratami lub bez)."""
 
     @classmethod
     def setUpTestData(cls):
-        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
         cls.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         cls.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         cls.magazyn = Lokalizacja.objects.get(typ=Lokalizacja.Typ.MAGAZYN)
@@ -237,7 +240,7 @@ class KorektaStanuTest(TestCase):
     """US23: ręczna korekta pojedynczego produktu."""
 
     def setUp(self):
-        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
         self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.magazyn = Lokalizacja.objects.get(typ=Lokalizacja.Typ.MAGAZYN)
         self.anna = Uzytkownik.objects.create_user("anna", password="x")

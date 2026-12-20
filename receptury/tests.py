@@ -1,5 +1,6 @@
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
@@ -17,6 +18,8 @@ ML, KR = PozycjaReceptury.Jednostka.ML, PozycjaReceptury.Jednostka.KROPLE
 def poz(ilosc, jednostka=ML):
     return PozycjaReceptury(ilosc=Decimal(ilosc), jednostka=jednostka)
 
+
+DANE_TESTOWE = str(Path(__file__).resolve().parents[1] / "magazyn" / "dane" / "dane_testowe.json")
 
 class ZasadyRecepturTest(TestCase):
     def test_suma_ml_i_krople(self):
@@ -54,7 +57,7 @@ class ZasadyRecepturTest(TestCase):
 
 class WidokiRecepturTest(TestCase):
     def setUp(self):
-        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
         self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True)
@@ -135,7 +138,7 @@ class WykonanieTest(TestCase):
     def setUp(self):
         from magazyn.models import Pojemnosc, Stan
         self.Stan = Stan
-        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
         self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
         Przypisanie.objects.create(uzytkownik=self.anna, lokalizacja=self.krakow, glowna=True)

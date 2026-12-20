@@ -1,0 +1,209 @@
+{
+  "_opis": "Dane TESTOWE: przykładowe składniki z prostymi proporcjami, używane tylko w testach automatycznych.",
+  "lokalizacje": [
+    {
+      "nazwa": "Magazyn główny",
+      "typ": "magazyn",
+      "poprzednia_nazwa": "Magazyn główny, Warszawa"
+    },
+    {
+      "nazwa": "Gdańsk, Świętego Ducha 21/23",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Gdańsk"
+    },
+    {
+      "nazwa": "Gdynia, C.H. Klif",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Białystok"
+    },
+    {
+      "nazwa": "Kraków, Józefa 12",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Kraków"
+    },
+    {
+      "nazwa": "Kraków, Plac Szczepański 7",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Katowice"
+    },
+    {
+      "nazwa": "Poznań, Półwiejska 37",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Poznań"
+    },
+    {
+      "nazwa": "Warszawa, Mokotowska 28",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Lublin"
+    },
+    {
+      "nazwa": "Warszawa, Mokotowska 61",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Warszawa"
+    },
+    {
+      "nazwa": "Warszawa, Puławska 48",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Łódź"
+    },
+    {
+      "nazwa": "Warszawa, Westfield Mokotów",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Szczecin"
+    },
+    {
+      "nazwa": "Wrocław, Zygmunta Krasińskiego 25",
+      "typ": "perfumeria",
+      "poprzednia_nazwa": "Perfumeria Wrocław"
+    }
+  ],
+  "skladniki": [
+    {
+      "nazwa": "Alkohol",
+      "jest_alkoholem": true,
+      "baniak_ml": 5000
+    },
+    {
+      "nazwa": "Bergamotka",
+      "czesci_alkoholu": 4
+    },
+    {
+      "nazwa": "Wanilia",
+      "czesci_alkoholu": 9
+    },
+    {
+      "nazwa": "Róża",
+      "czesci_alkoholu": 10
+    },
+    {
+      "nazwa": "Drzewo sandałowe",
+      "czesci_alkoholu": 4
+    },
+    {
+      "nazwa": "Piżmo",
+      "czesci_alkoholu": 9,
+      "wysylany_rozrobiony": true
+    }
+  ],
+  "akcesoria": [
+    {
+      "nazwa": "Butelka 30 ml",
+      "rodzaj": "butelka",
+      "pojemnosc_ml": 30
+    },
+    {
+      "nazwa": "Butelka 50 ml",
+      "rodzaj": "butelka",
+      "pojemnosc_ml": 50
+    },
+    {
+      "nazwa": "Butelka 100 ml",
+      "rodzaj": "butelka",
+      "pojemnosc_ml": 100
+    },
+    {
+      "nazwa": "Atomizer",
+      "rodzaj": "atomizer"
+    },
+    {
+      "nazwa": "Korek 30 ml",
+      "rodzaj": "korek",
+      "pojemnosc_ml": 30
+    },
+    {
+      "nazwa": "Korek 50 ml",
+      "rodzaj": "korek",
+      "pojemnosc_ml": 50
+    },
+    {
+      "nazwa": "Korek 100 ml",
+      "rodzaj": "korek",
+      "pojemnosc_ml": 100
+    },
+    {
+      "nazwa": "Pierścień",
+      "rodzaj": "pierscien"
+    },
+    {
+      "nazwa": "Etykieta mała",
+      "rodzaj": "etykieta"
+    },
+    {
+      "nazwa": "Etykieta duża",
+      "rodzaj": "etykieta"
+    },
+    {
+      "nazwa": "Pudełko 30 ml",
+      "rodzaj": "pudelko",
+      "pojemnosc_ml": 30
+    },
+    {
+      "nazwa": "Pudełko 50 ml",
+      "rodzaj": "pudelko",
+      "pojemnosc_ml": 50
+    },
+    {
+      "nazwa": "Pudełko 100 ml",
+      "rodzaj": "pudelko",
+      "pojemnosc_ml": 100
+    },
+    {
+      "nazwa": "Piersiówka 1 l",
+      "rodzaj": "piersiowka",
+      "pojemnosc_ml": 1000
+    },
+    {
+      "nazwa": "Piersiówka 500 ml",
+      "rodzaj": "piersiowka",
+      "pojemnosc_ml": 500
+    },
+    {
+      "nazwa": "Piersiówka 200 ml",
+      "rodzaj": "piersiowka",
+      "pojemnosc_ml": 200
+    },
+    {
+      "nazwa": "Piersiówka 100 ml",
+      "rodzaj": "piersiowka",
+      "pojemnosc_ml": 100
+    }
+  ],
+  "pojemnosci": [
+    {
+      "ml": 30,
+      "typ": "butelka",
+      "zestaw": [
+        "Butelka 30 ml",
+        "Atomizer",
+        "Korek 30 ml",
+        "Pierścień",
+        "Etykieta mała",
+        "Pudełko 30 ml"
+      ]
+    },
+    {
+      "ml": 50,
+      "typ": "butelka",
+      "zestaw": [
+        "Butelka 50 ml",
+        "Atomizer",
+        "Korek 50 ml",
+        "Pierścień",
+        "Etykieta duża",
+        "Pudełko 50 ml"
+      ]
+    },
+    {
+      "ml": 100,
+      "typ": "butelka",
+      "zestaw": [
+        "Butelka 100 ml",
+        "Atomizer",
+        "Korek 100 ml",
+        "Pierścień",
+        "Etykieta duża",
+        "Pudełko 100 ml"
+      ]
+    }
+  ]
+}
