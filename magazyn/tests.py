@@ -1,5 +1,6 @@
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
 
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
@@ -10,6 +11,8 @@ from konta.models import Lokalizacja, Przypisanie, Uzytkownik
 
 from .models import Akcesorium, Pojemnosc, Skladnik, Stan
 
+
+DANE_TESTOWE = str(Path(__file__).resolve().parents[1] / "magazyn" / "dane" / "dane_testowe.json")
 
 class FormatowanieStanuTest(TestCase):
     def setUp(self):
@@ -73,7 +76,7 @@ class DaneStartoweTest(TestCase):
 class ZmianaNazwLokalizacjiTest(TestCase):
     def test_stara_przykladowa_nazwa_zmienia_sie_na_prawdziwa_z_zachowaniem_stanow(self):
         stara = Lokalizacja.objects.create(nazwa="Perfumeria Kraków")
-        bergamotka = Skladnik.objects.create(nazwa="Bergamotka", czesci_alkoholu=4)
+        bergamotka = Skladnik.objects.create(nazwa="Bergamot", czesci_alkoholu=4)
         Stan.objects.create(lokalizacja=stara, skladnik=bergamotka, ilosc=123)
         call_command("wczytaj_dane_startowe", stdout=StringIO())
         stara.refresh_from_db()
@@ -85,7 +88,7 @@ class ZmianaNazwLokalizacjiTest(TestCase):
 
 class WidokStanowTest(TestCase):
     def setUp(self):
-        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
         self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         self.anna = Uzytkownik.objects.create_user("anna", password="x")
@@ -127,7 +130,7 @@ class InwentaryzacjaZerowaTest(TestCase):
     def setUp(self):
         from .models import RuchMagazynowy
         self.Ruch = RuchMagazynowy
-        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
         self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         self.magazyn = Lokalizacja.objects.get(typ="magazyn")
@@ -221,7 +224,7 @@ class HistoriaZmianTest(TestCase):
 
     def setUp(self):
         from .uslugi import ustaw_stan
-        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        call_command("wczytaj_dane_startowe", plik=DANE_TESTOWE, stdout=StringIO())
         self.krakow = Lokalizacja.objects.get(nazwa="Kraków, Józefa 12")
         self.gdansk = Lokalizacja.objects.get(nazwa="Gdańsk, Świętego Ducha 21/23")
         self.anna = Uzytkownik.objects.create_user("anna", password="x", first_name="Anna")
@@ -252,3 +255,24 @@ class HistoriaZmianTest(TestCase):
         odp = self.client.get(reverse("historia") + "?od=2000-01-01")
         self.assertContains(odp, "Znaleziono zmian: 3.")
         self.assertContains(self.client.get(reverse("historia") + "?od=zle"), "Nieprawidłowa data.")
+
+
+class PrawdziweSkladnikiTest(TestCase):
+    def test_lista_bez_duplikatow_i_wycofanie_przykladowych(self):
+        uzyta = Skladnik.objects.create(nazwa="Piżmo", czesci_alkoholu=9)
+        krakow = Lokalizacja.objects.create(nazwa="Kraków, Józefa 12")
+        anna = Uzytkownik.objects.create_user("anna", password="x")
+        from .uslugi import zmien_stan
+        zmien_stan(Stan.objects.create(lokalizacja=krakow, skladnik=uzyta), 10, "korekta", anna)  # ma historię
+        Skladnik.objects.create(nazwa="Wanilia", czesci_alkoholu=9)  # nieużyta
+        call_command("wczytaj_dane_startowe", stdout=StringIO())
+        nazwy = list(Skladnik.objects.filter(aktywny=True).values_list("nazwa", flat=True))
+        self.assertEqual(len(nazwy), 421)
+        self.assertEqual(len({n.lower() for n in nazwy}), len(nazwy))
+        for n in ("Boisee", "Boisee x iso", "Boisee x oud", "Iso e Super", "Lilly of the Valley", "Vetiveryle Acetate", "L'ombre Solaire", "Orris & Wood"):
+            self.assertIn(n, nazwy)
+        for n in ("Iso E Super", "lily of the valley", "BoiseeOUD", "CassisCassis"):
+            self.assertNotIn(n, nazwy)
+        self.assertFalse(Skladnik.objects.filter(nazwa="Wanilia").exists())
+        uzyta.refresh_from_db()
+        self.assertFalse(uzyta.aktywny)
