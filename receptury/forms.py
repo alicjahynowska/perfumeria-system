@@ -76,9 +76,6 @@ PozycjeFormSet = formset_factory(PozycjaForm, formset=BazowyPozycjeFormSet, extr
 class WyszukiwanieForm(forms.Form):
     """Pole szukania i filtry. Wszystkie wypełnione warunki muszą być spełnione jednocześnie (I)."""
 
-    DATA_UTWORZENIA = "utworzenia"
-    DATA_WYKONANIA = "wykonania"
-
     q = forms.CharField(label="Szukaj", required=False,
                         widget=forms.TextInput(attrs={"placeholder": "imię, nazwisko, telefon albo nazwa zapachu"}))
     perfumeria = forms.ModelChoiceField(label="Perfumeria", queryset=Lokalizacja.objects.none(), required=False,
@@ -86,8 +83,6 @@ class WyszukiwanieForm(forms.Form):
     skladniki = forms.ModelMultipleChoiceField(label="Składniki (receptura musi zawierać wszystkie zaznaczone)",
                                                queryset=Skladnik.objects.filter(aktywny=True), required=False,
                                                widget=forms.SelectMultiple(attrs={"size": 6}))
-    data_dotyczy = forms.ChoiceField(label="Data dotyczy", required=False, initial=DATA_UTWORZENIA,
-                                     choices=[(DATA_UTWORZENIA, "utworzenia receptury"), (DATA_WYKONANIA, "wykonania perfum")])
     od = forms.DateField(label="Od dnia", required=False, widget=forms.DateInput(attrs={"type": "date"}))
     do = forms.DateField(label="Do dnia", required=False, widget=forms.DateInput(attrs={"type": "date"}))
 

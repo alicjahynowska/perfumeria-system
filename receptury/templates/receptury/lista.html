@@ -12,7 +12,6 @@
         <summary><strong>Filtry</strong> <span class="podpowiedz">(łączą się z polem szukania: pokazane są receptury spełniające wszystkie warunki)</span></summary>
         <div class="siatka">
             <div><label for="{{ form.perfumeria.id_for_label }}">Perfumeria (w której powstała receptura)</label>{{ form.perfumeria }}</div>
-            <div><label for="{{ form.data_dotyczy.id_for_label }}">{{ form.data_dotyczy.label }}</label>{{ form.data_dotyczy }}</div>
             <div><label for="{{ form.od.id_for_label }}">{{ form.od.label }}</label>{{ form.od }}</div>
             <div><label for="{{ form.do.id_for_label }}">{{ form.do.label }}</label>{{ form.do }}</div>
         </div>
@@ -26,7 +25,7 @@
 {% if strona.object_list %}
 <p>Znaleziono receptur: {{ strona.paginator.count }}.</p>
 <table class="tabela">
-    <thead><tr><th>Klient</th><th>Telefon</th><th>Nazwa zapachu</th><th>Pojemność</th><th>Suma</th><th>Perfumeria</th><th>Utworzona</th><th>Ostatnie wykonanie</th></tr></thead>
+    <thead><tr><th>Klient</th><th>Telefon</th><th>Nazwa zapachu</th><th>Pojemność</th><th>Suma</th><th>Perfumeria</th><th>Data</th></tr></thead>
     <tbody>
     {% for r in strona %}
         <tr>
@@ -37,7 +36,6 @@
             <td>{{ r.suma_tekst }}</td>
             <td>{{ r.lokalizacja }}</td>
             <td>{{ r.data_utworzenia|date:"d.m.Y" }}</td>
-            <td>{% if r.ostatnie_wykonanie %}{{ r.ostatnie_wykonanie|date:"d.m.Y" }}{% else %}–{% endif %}</td>
         </tr>
     {% endfor %}
     </tbody>

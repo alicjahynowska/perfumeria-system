@@ -326,21 +326,11 @@ class FiltryRecepturTest(TestCase):
         self.assertEqual(self.zapachy(do="2026-05-01"), {"Morze", "Las"})
         self.assertEqual(self.zapachy(od="2026-05-02", do="2026-05-31"), {"Wiatr"})
 
-    def test_data_wykonania_i_kolumna_ostatnie_wykonanie(self):
-        from datetime import datetime, timezone as tz
-        from magazyn.models import Pojemnosc
-        from .wykonanie import zapisz_wykonanie
-        p50 = Pojemnosc.objects.get(ml=50, typ="butelka")
-        w = zapisz_wykonanie(self.ewa_kr, p50, 1, self.krakow, self.anna)[0]
-        Wykonanie.objects.filter(pk=w.pk).update(data=datetime(2026, 6, 15, 10, tzinfo=tz.utc))
-        self.assertEqual(self.zapachy(data_dotyczy="wykonania", od="2026-06-01"), {"Las"})
-        self.assertEqual(self.zapachy(data_dotyczy="wykonania", do="2026-05-31"), set())
-        self.assertEqual(self.zapachy(od="2026-06-01"), set())  # data utworzenia: nic z czerwca
-        odp = self.client.get(reverse("receptury"), {"q": "Las"})
-        self.assertContains(odp, "Ostatnie wykonanie")
-        self.assertContains(odp, "15.06.2026")
-        odp = self.client.get(reverse("receptury"), {"q": "Morze"})
-        self.assertEqual([r.ostatnie_wykonanie for r in odp.context["strona"]], [None])
+    def test_jedyna_data_to_data_receptury(self):
+        odp = self.client.get(reverse("receptury"))
+        self.assertNotContains(odp, "Ostatnie wykonanie")
+        self.assertNotContains(odp, "Data dotyczy")
+        self.assertContains(odp, "<th>Data</th>")
 
     def test_bledny_zakres_dat(self):
         odp = self.client.get(reverse("receptury"), {"od": "2026-06-01", "do": "2026-05-01"})

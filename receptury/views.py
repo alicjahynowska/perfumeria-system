@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.core.paginator import Paginator
-from django.db.models import Max, Q
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -37,22 +37,10 @@ def lista(request):
         receptury = receptury.filter(lokalizacja=dane["perfumeria"])
     for skladnik in dane.get("skladniki") or []:
         receptury = receptury.filter(pozycje__skladnik=skladnik)  # osobny filtr na każdy składnik: muszą być wszystkie
-    pole_daty = "wykonania__data" if dane.get("data_dotyczy") == WyszukiwanieForm.DATA_WYKONANIA else "data_utworzenia"
     if dane.get("od"):
-        receptury = receptury.filter(**{f"{pole_daty}__date__gte": dane["od"]})
+        receptury = receptury.filter(data_utworzenia__date__gte=dane["od"])
     if dane.get("do"):
-        receptury = receptury.filter(**{f"{pole_daty}__date__lte": dane["do"]})
-    receptury = receptury.annotate(ostatnie_wykonanie=Max("wykonania__data")).distinct()
-    if pole_daty == "wykonania__data" and (dane.get("od") or dane.get("do")):
-        # Filtr po dacie wykonania zawęża też „ostatnie wykonanie” do wybranego okresu, więc data w tabeli zgadza się z filtrem.
-        warunki = {}
-        if dane.get("od"):
-            warunki["wykonania__data__date__gte"] = dane["od"]
-        if dane.get("do"):
-            warunki["wykonania__data__date__lte"] = dane["do"]
-        receptury = Receptura.objects.filter(pk__in=receptury.values("pk")).select_related("klient", "lokalizacja") \
-            .prefetch_related("wykonania__pojemnosc") \
-            .annotate(ostatnie_wykonanie=Max("wykonania__data", filter=Q(**warunki)))
+        receptury = receptury.filter(data_utworzenia__date__lte=dane["do"])
     receptury = receptury.order_by("-data_utworzenia", "-pk")
 
     strona = Paginator(receptury, 50).get_page(request.GET.get("strona"))
